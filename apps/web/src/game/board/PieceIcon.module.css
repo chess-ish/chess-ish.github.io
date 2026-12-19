@@ -1,0 +1,17 @@
+.icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--fill);
+  stroke: var(--stroke);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: fill var(--glide), stroke var(--glide);
+}
+.white { --fill: var(--piece-white); --stroke: var(--piece-white-line); --mark: var(--piece-white-line); }
+.black { --fill: var(--piece-black); --stroke: var(--piece-black-line); --mark: #cbbfb3; }
+.neutral { --fill: var(--sentinel); --stroke: var(--sentinel-line); }
+.mark { fill: none; stroke: var(--mark); }
+.detail { fill: var(--mark); stroke: none; }
+.eye { fill: #d9fbf5; }

@@ -1,0 +1,11 @@
+.game { display: grid; gap: var(--space-4); }
+/* The board must fit the window with both player bars visible. */
+.table { width: min(100%, calc(100dvh - 11.25rem)); min-width: min(100%, 18rem); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+.side { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
+
+@media (min-width: 56rem) {
+  .game { grid-template-columns: minmax(0, 1fr) 22rem; gap: var(--space-8); }
+}
+@media (max-width: 40rem) {
+  .game { margin: 0 calc(-1 * var(--space-2)); }
+}

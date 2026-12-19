@@ -1,0 +1,4 @@
+.menu { max-width: 30rem; margin: clamp(2rem, 12vh, 7rem) auto; display: grid; gap: var(--space-4); justify-items: start; }
+.title { font-size: clamp(2.75rem, 10vw, 4rem); }
+.lead { font-size: 1.125rem; color: var(--ink-soft); }
+.modes { display: grid; gap: var(--space-3); width: 100%; margin-top: var(--space-4); }

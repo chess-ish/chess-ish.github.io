@@ -1,0 +1,405 @@
+# chess-ish: audit log
+
+## Status
+
+| Phase | Status |
+|---|---|
+| 1. Architecture and planning | Approved 2026-12-19 |
+| 2. Chess engine | Approved 2026-12-19, subject to the disable correction, which is done and verified |
+| 3. Frontend foundation | Approved 2026-12-19 |
+| 4. Accounts and database | Approved 2026-12-19 |
+| 5. Multiplayer | Approved 2026-12-19. Hosted play not yet proven. |
+| Hosted Supabase | Deployed, including bot-game saving. Sign-in proven, as reported by the project owner. |
+| 6. Bot | Approved 2026-12-19 |
+| 7 to 11 | Not started |
+
+---
+
+## Phase 1: Architecture and planning (2026-12-19)
+
+### Completed
+
+| Spec item | Where |
+|---|---|
+| Inspect the environment | Below |
+| Technology stack and architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Database schema | `docs/schema.sql`, replaced in Phase 4 by `supabase/migrations` |
+| Game-state model | ARCHITECTURE.md section 3 |
+| Special chess rules | [docs/RULES.md](docs/RULES.md) |
+| Technical risks and development plan | [docs/PLAN.md](docs/PLAN.md) |
+
+No application code has been written.
+
+### Environment
+
+- The folder held only `prompt.txt` and is not a git repository.
+- Available: macOS on Apple silicon, Node 24.13, npm 11.6, Deno 2.7, git 2.54, GitHub CLI (signed in).
+- Docker is installed, but its engine did not report a version, so it is probably not running.
+- The Supabase CLI is not installed. It can be a project dependency in Phase 4.
+
+### Checks performed
+
+These used throwaway scripts outside the project. They test the design, not an implementation.
+
+| Check | Result |
+|---|---|
+| Rotation keeps legal moves, check, checkmate and stalemate the same | 57,467 random positions, 0 mismatches. Standard pieces only, castling excluded. |
+| Alternative rotation reading, where players swap armies | Leaves a king open to capture at 1,147 of 35,739 rotations (3.2%) |
+| Draft schema applies to Postgres | Passed, in an in-memory Postgres with stand-ins for Supabase's own schemas |
+| Draft access rules and constraints | 21 of 21 passed, including outsiders, forged moves and rating changes |
+| Username accounts without email | Confirmed by reading Supabase Auth source. **Not yet run against a real project.** |
+
+### Decisions approved with this phase
+
+1. **Rotation is strategically neutral.** Following the spec literally, each player keeps the same pieces, which change colour and side (RULES.md 3.3).
+2. **Camera stays fixed by default**, with a setting to follow the player (3.4).
+3. **Frozen and disabled pieces still give check** (5.3).
+4. **A random disable never ends the game by itself** (section 4). Extended in Phase 2 to cover the opponent's next move.
+5. **The Sentinel may not uncover a check on either king** (5.1).
+6. **Only king against king is an automatic material draw** (section 6).
+7. **Online games use a clock**, 10 minutes plus 5 seconds per move. This is an addition to the spec.
+8. **Accounts use our own identity provider and recovery codes.** Losing both password and codes means losing the account until email support exists.
+
+### Known issues and limits
+
+- The sign-in design must be proven on a real Supabase project at the start of Phase 4. A fallback is documented.
+- Bot games run in the browser, so their results cannot be fully trusted. They never affect rating.
+- The Sentinel's effect on endgame balance is unknown until bot self-play.
+- The schema is a draft. Its transactional functions are listed in ARCHITECTURE.md section 7 but not written.
+
+### Technical debt
+
+None in code. (`docs/schema.sql` was removed in Phase 4.)
+
+---
+
+## Phase 2: Chess engine (2026-12-19)
+
+### Completed
+
+| Spec item | Where in `packages/engine/src` |
+|---|---|
+| Standard chess rules | `moves.ts`, `position.ts`, `game.ts` |
+| Board rotation and colour exchange | `rotation.ts` |
+| Temporary disabling | `game.ts` |
+| Sentinel, freezing and king interactions | `position.ts`, `moves.ts` |
+| Game-state validation | `validate.ts` |
+| Replay and notation, needed by later phases | `replay.ts`, `notation.ts` |
+| Automated tests | `packages/engine/test` |
+
+The folder is now a git repository with an npm workspace. Nothing has been committed.
+
+### Test results
+
+127 of 127 tests pass, strict type checking passes, and line coverage is 99.8%.
+
+| Check | Result |
+|---|---|
+| Published move counts, six standard positions | Match exactly, up to 197,281 sequences |
+| The same counts on rotated boards and with a rotation part-way | Match exactly, castling and en passant included |
+| Comparison with chess.js in 60 random games | Same legal moves and checks at every position |
+| Comparison with a second implementation of our rules, 220 random games | Same legal moves at all 42,534 positions |
+| Special cases reached in those games | 1,143 checks, 12,470 frozen kings, 6,731 positions with a disabled piece, 654 castling moves and 27 en passant captures available |
+| Every stored game replayed from its record | Identical final state |
+| Rule bugs planted on purpose | All 23 caught: 18 before the correction, 5 aimed at the corrected rule |
+| Runs under Deno, the Edge Function runtime | Yes |
+| Speed | About 0.04 ms to list moves and play one; 2.2 ms at worst, when seat B's disable is decided |
+
+The planted-bug, Deno and speed checks used throwaway scripts and are not part of the test suite.
+
+### Correction after review: alternating disable
+
+**Problem.** "The player whose turn it is" after 10, 20, 30, ... moves is always the player who started as White, so only that player ever lost a piece.
+
+**Change.** The event now affects seat A after moves 10, 30, 50, ... and seat B after moves 20, 40, 60, ...
+
+**Related change.** After move 20, seat A moves before B does. A could have forced a checkmate or stalemate that worked only because of the random event, so pieces that would allow this are no longer eligible.
+
+**Verification.**
+
+- New tests cover the alternation, the timing for seat B, and the mate and stalemate protection.
+- In random games the two players had a disabled piece at 3,445 and 3,286 positions.
+- All 118 checkmates and 11 stalemates in those games would also have happened without the disable.
+- Stored games with a disabled piece of the wrong player are rejected.
+
+**Remaining difference.** Seat A's piece is disabled when A is to move. Seat B's is disabled while A makes one move first, so A can react to it, for example by attacking something that piece defended. Bot self-play in Phase 6 can show whether this matters.
+
+### Known issues and limits
+
+- The two implementations compared in testing were written by the same author from the same document. They catch coding errors, not a misreading of the rules.
+- `validateState` confirms that a state is consistent, not that it can be reached by legal play. Only a replay proves that.
+- The engine favours clarity over speed. The bot may need a faster internal search in Phase 6.
+
+### Technical debt
+
+- No linter was set up in this phase. Added in Phase 3.
+
+---
+
+## Phase 3: Frontend foundation (2026-12-19)
+
+### Completed
+
+| Spec item | Where in `apps/web/src` |
+|---|---|
+| Application setup | Vite, React, strict TypeScript, oxlint, `.env.example` |
+| Routing | `app/routes.tsx`: menu, local game, settings, not-found and error pages |
+| Component architecture | `game/` is shared by all modes, `features/` holds pages. `game/session.ts` defines what any game mode must provide. |
+| Basic game layout | `game/GameView.tsx`, `game/board/`, `game/panels/` |
+| Connection to the engine | `features/local-game/localGameStore.ts` |
+
+Playable now: a complete two-player game on one device, with rotation, disabling, the Sentinel, promotion, draws and resignation. Games and settings are saved in the browser.
+
+- Pieces move by click, drag or keyboard. Refused moves are explained.
+- The menu lists only modes that work. Later phases add theirs.
+- Settings: keep my pieces at the bottom, show legal moves, show coordinates.
+
+### Test results
+
+| Check | Result |
+|---|---|
+| Automated tests | 149 of 149 pass: 127 engine, 22 web |
+| Type checking, lint, production build | Pass |
+| Download size | 112 kB of JavaScript, compressed |
+| Played in a real browser | Click, drag, rotation, disable, freezing and resuming after a reload all worked, with no console errors |
+| Layout | Checked at 375 x 812, 768 x 1024 and 1280 x 800, with no sideways scrolling on the phone size |
+
+### Bug found and fixed
+
+After dragging a piece, the next key press on the board could be ignored. Fixed, with a test.
+
+### Known issues and limits
+
+- Checked in the built-in Chromium browser only. Safari, Firefox and real phones are still to be tested (Phase 10).
+- Touching the board drags pieces, so on a phone the page scrolls only from outside the board.
+- A damaged saved game is dropped without a message.
+- The figures and the visual style are a first version. Phase 9 is dedicated to them.
+- The production build was not opened in a browser. Its files use relative addresses, as GitHub Pages needs.
+
+### Technical debt
+
+- Browser checks were done by hand. Automated end-to-end tests are planned for Phase 10.
+
+### Remaining work
+
+See the latest phase.
+
+---
+
+## Phase 4: Accounts and database (2026-12-19)
+
+### Completed
+
+| Spec item | Where |
+|---|---|
+| Username and password registration, no email | `supabase/functions/identity`, `apps/web/src/features/account` |
+| Login, logout, persistent sessions | Same. Logout works for one device or all. |
+| Profile management | Account page: figure, password, recovery codes |
+| Password reset | Eight one-time recovery codes, shown at registration |
+| Supabase configuration | `supabase/config.jsonc`, `scripts/`, [docs/SUPABASE.md](docs/SUPABASE.md) |
+| Database security | `supabase/migrations`, tested in `supabase/tests` |
+| Prepared for optional email | A test attaches and confirms an address without changing the login. The app has no screen for it yet. |
+
+### Test results
+
+| Check | Result |
+|---|---|
+| Engine and app tests | 157 of 157 pass: 127 engine, 30 web |
+| Backend tests on a real local Supabase | 43 of 43 pass, also on a freshly created database |
+| Security bugs planted on purpose | All 11 caught |
+| Type checking, lint, production build | Pass |
+| Secrets in the built files | None found in a text search |
+| Login time, wrong password against unknown username | 28.5 ms and 28.4 ms (median of 40 each), so no measurable hint about who has an account |
+| Full account flow in the built-in browser | Register, reload, log out, wrong password, log in, recover, new codes: all worked. Screens checked at phone and desktop sizes. |
+
+The planted bugs and the timing check used throwaway scripts and are not part of the test suite.
+
+### Found and fixed
+
+The "Continue" button under the recovery codes looked clickable while it was disabled.
+
+### Known issues and limits
+
+- **Not tried on a hosted Supabase project.** The local database needed one constraint removed, because Supabase accepts only issuers with a public HTTPS address. Hosted projects have such an address, but only `setup-hosted.mjs verify` can confirm that sign-in works there. `setup-hosted.mjs` itself has not been run against a project.
+- **Rate limits depend on the visitor's address as reported by Supabase.** If the hosted gateway passes on an address the visitor can fake, the limit per address can be avoided and only the limit per username remains. Check this on the hosted project.
+- Someone who keeps guessing from many addresses can use up a username's limit and block its owner from logging in while the guessing lasts, in windows of 15 minutes.
+- After a password change or "log out everywhere", an access token that is already stolen works until it expires, at most one hour.
+- Registration does reveal whether a username is taken. This cannot be avoided with unique names.
+- Leaving the page before saving the recovery codes loses them. New ones can be made on the account page while the password is known.
+- Usernames cannot be changed, and accounts cannot be deleted from the app. The spec asks for neither.
+- The app download grew from 112 to 172 kB compressed, mainly from the Supabase library.
+
+### Technical debt
+
+- The backend tests need Docker, so `npm test` does not include them.
+
+### Remaining work
+
+See the latest phase.
+
+---
+
+## Phase 5: Multiplayer (2026-12-19)
+
+### Completed
+
+| Spec item | Where |
+|---|---|
+| Matchmaking by rating, with status and cancelling | `find_match` and `leave_queue` in `supabase/migrations/20261219210000_multiplayer.sql`, `apps/web/src/features/online` |
+| Game invitations | Same. Invite by exact username; Phase 7 adds the friends list. |
+| Real-time synchronization | `apps/web/src/features/online/onlineGame.ts`, private Realtime topics |
+| Disconnects and reconnection | Heartbeats, automatic resending, clocks, claiming a win, a cleanup job every minute |
+| Secure move checking | `supabase/functions/game` runs the engine; `commit_move` checks again while saving |
+
+Also included: draw offers, resignation, ratings, and counting of results for the statistics page in Phase 8.
+
+### Test results
+
+| Check | Result |
+|---|---|
+| Engine and app tests | 171 of 171 pass: 127 engine, 44 web |
+| Backend tests on a real local Supabase | 68 of 68 pass on a freshly created database, 25 of them for multiplayer |
+| Multiplayer bugs planted on purpose | All 13 caught, each by the intended test |
+| Type checking, lint, production build | Pass |
+| Two browser sessions | Matchmaking and an invitation, ten moves with two board turns and a disable, reload, draw offer, resignation and rating change |
+| Server outage during a move | The move was kept, sent again and played once; both screens recovered |
+| Layout | Game page checked at 375 x 812, 1280 x 800 and the pane's own size |
+
+The planted bugs used throwaway scripts and are not part of the test suite.
+
+### Found and fixed
+
+- A long name with a rating change and many captured pieces made the board wider than a phone screen.
+- If refreshing the profile failed after a game, the player lost the result screen.
+
+### Changed from the approved design
+
+- A win by absence can be claimed after 90 seconds instead of 60, because browsers slow hidden tabs to about one request a minute.
+- Moves are matched by the number of moves played, not by the version. Otherwise a draw offer arriving at the same moment would reject a valid move.
+- The helpers shared by both Edge Functions moved to `supabase/functions/_shared`, and the secure random source moved from the app into the engine package.
+
+### Known issues and limits
+
+- **Not played on a hosted Supabase project.** The `game` function is deployed there; see the next section.
+- Both browser sessions ran on one computer in the built-in browser. Real networks, phones and other browsers are untested, and so is the delay of a move on a hosted server.
+- The time a move needs to reach the server counts against the player.
+- "Not connected" and claiming a win are tested on the server, but were not watched in the browser.
+- A player can call off a random game before both have moved, with no penalty, and so avoid an opponent.
+- Two people could still trade wins on purpose to raise a rating.
+- If someone closes the page while waiting, they can still be matched for up to 15 seconds. The opponent can call that game off at once.
+
+### Technical debt
+
+- The starting position exists twice, in the engine and in the database. A test compares them.
+
+### Remaining work
+
+The rest of the hosted setup, then Phases 6 to 11. Phase 6 (bot) starts only after explicit approval.
+
+---
+
+## Hosted Supabase setup (2026-12-19)
+
+Project `kwqilqqtxrwvkhoqflyc`, region eu-west-1. It was empty before.
+
+### Done
+
+- All three migrations applied, the signing key stored as a function secret, and both functions deployed.
+
+### Checked
+
+| Check | Result |
+|---|---|
+| Issuer address | Public HTTPS, and equal to the address Supabase will look up |
+| Published key | Contains the public half only |
+| Seven tables and four functions called without an account | All refused |
+| Access rules | On for every table; visitors can run none of our functions |
+| Faking the visitor's address to avoid the guessing limit | Does not work: refused after five attempts. Settles a Phase 4 question. |
+| Cleanup job | Runs every minute |
+| Answer time | 0.9 s for a login and 1.1 s for a game request on first use, 0.1 s for a second game request. Single measurements. |
+
+### Corrected
+
+The guide said `supabase db push`. This version of the tool then changes the local database, so the guide now says `--remote`.
+
+### Done since by the project owner
+
+- Provider registered and `setup-hosted.mjs verify` succeeded. **Reported by the owner**, not seen by me.
+- Email sign-in is off. Checked from outside during Phase 6, together with anonymous sign-in.
+- Public Realtime access turned off, as reported by the owner.
+- `supabase/functions/.env.hosted` deleted. Checked.
+
+### Added after Phase 6
+
+The bot-game migration is applied and the `bot-game` function deployed. Checked from outside: it refuses callers without an account, and players cannot call the saving function directly. A complete game saved by a real player on the hosted project has not been seen yet.
+
+---
+
+## Phase 6: Bot (2026-12-19)
+
+### Completed
+
+| Spec item | Where |
+|---|---|
+| Computer opponent with a suitable search | `packages/bot`: alpha-beta search on its own fast board |
+| Easy, Medium, Hard, Expert | `packages/bot/src/choose.ts`, table in ARCHITECTURE.md section 6 |
+| Understands the Sentinel, freezing and disabled pieces | `position.ts`, `search.ts`, `evaluate.ts` and their tests |
+| No hidden information | The bot is sent the position only, and averages over future random events |
+| Playing it | `apps/web/src/features/bot-game`: level, side, resume after reload, resign, retry after a crash |
+| Saving results | `bot-game` Edge Function and migration `20261219220000_bot_games.sql` |
+
+### Test results
+
+Final run: type checks, lint and build pass. **Engine 127 of 127, bot 21 of 21, web 56 of 56, backend 74 of 74** (local stack). The bot is a separate 22 kB file, loaded only when it is needed.
+
+**Self-play.** The engine judged every move and found none illegal.
+
+| Match, final settings | Games | Stronger level won | Drawn | Lost | Score |
+|---|---|---|---|---|---|
+| Medium against Easy | 1,000 | 950 | 40 | 10 | 97.0% |
+| Hard against Medium | 1,000 | 818 | 168 | 14 | 90.2% |
+| Expert against Hard | 100 | 76 | 23 | 1 | 87.5% |
+
+**Thinking time** on the development computer, final settings, over 40 moves each: Expert 0.74 s on average and 0.87 s at most (0.59 s and 0.65 s in an earlier run), Hard 0.01 s, Medium and Easy less.
+
+**Browser, with the real worker and local server:** a game against Expert to checkmate (the bot mated a king frozen by the Sentinel), a reload while it was thinking, playing as Black at 375x812 without overflow, and a save that failed and was then sent by "Try again" and, in another game, after a reload. The page never stalled for more than 21 ms.
+
+**Planted faults.** Server 10 of 10 and web 9 of 10 caught. The missing check, a resignation surviving a reload, was added. Bot 11 of 12 caught. The last one only made the search ignore some remembered results, which costs time but gives no wrong move. A test that announced mates arrive exactly on time was added, and it catches wrong distances. Unmodified controls passed.
+
+### Finding: careful players can force many draws
+
+Either player may move the Sentinel instead of a piece, and the other may move it back. Three repetitions end the game. Between two equally strong Hard bots (depth 5):
+
+| How much the bots dislike a draw | Drawn | By repetition |
+|---|---|---|
+| Not at all | 92.7% of 300 | 92.3% |
+| A quarter pawn | 74.3% of 300 | 69.7% |
+| Half a pawn (chosen) | 69.0% of 300 | 63.3% |
+| One pawn | 60.0% of 300 | 43.7% |
+
+- The chosen setting costs the bot little: 47.5% over 400 games against the same bot without it.
+- Uneven players rarely draw: 4% between Easy and Medium.
+- This shows how these bots play, not how people will. Strong players who want a draw could probably get one often.
+- **No rule was changed.** Possible changes, for the owner to decide: forbid moving the Sentinel straight back to the square it just left, or forbid moving it twice in a row.
+
+**Seat A's advantage.** In those runs and the 400-game one, seat A won 248 of 422 decisive games (59%). Seat A moves first, and seat B's disable can be anticipated by one move. These runs cannot separate the two causes. Between different levels the seats were nearly equal.
+
+### Found and fixed
+
+- The search assumed that a repetition takes four moves. Two Sentinel moves are enough.
+- Two of my own test positions had "free" pieces that were traps: the opponent freezes the taker with the Sentinel and captures it. The bot saw this and I had not. Both are now tests.
+
+### Known issues and limits
+
+- The bot runs in the browser, so a determined player can invent bot results. They never affect the rating.
+- Strength is measured only between bots. How the levels feel to people is unknown, and Expert is not comparable to a Stockfish level.
+- Phones, Safari and Firefox were not tested. A slow phone may reach the five-second limit on Expert.
+- Bot statistics are saved but not shown yet. That is part of Phase 8.
+
+### Technical debt
+
+- The bot repeats the movement rules for speed. The comparison tests must keep running whenever a rule changes.
+
+### Remaining work
+
+Phases 7 to 11. Phase 7 (friends) was approved together with Phase 6.

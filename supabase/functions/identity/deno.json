@@ -1,0 +1,7 @@
+{
+  "imports": {
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.120.1",
+    "hash-wasm": "npm:hash-wasm@4.13.0",
+    "jose": "npm:jose@6.3.1"
+  }
+}

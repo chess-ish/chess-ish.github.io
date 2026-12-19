@@ -1,0 +1,73 @@
+.board {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  overflow: hidden;
+  outline: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  container-type: inline-size;
+}
+.row { display: grid; grid-template-columns: repeat(8, 1fr); height: 12.5%; }
+.square {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.square:focus-visible { outline: 3px solid var(--sentinel-line); outline-offset: -3px; z-index: 1; }
+.light { background-color: var(--board-light); color: var(--accent-strong); }
+.dark { background-color: var(--board-dark); color: var(--board-light); }
+.lastMove { background-image: linear-gradient(var(--last-move), var(--last-move)); }
+.selected { background-image: linear-gradient(var(--selected), var(--selected)); }
+.check { box-shadow: inset 0 0 0 0.35em var(--check); }
+.target::after {
+  content: "";
+  position: absolute;
+  inset: 36%;
+  border-radius: 50%;
+  background: rgb(44 36 32 / 38%);
+}
+.capture::after {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  border: 0.4em solid rgb(44 36 32 / 38%);
+}
+.rank, .file { position: absolute; font-size: clamp(0.6rem, 2.2cqi, 0.8rem); font-weight: 600; line-height: 1; }
+.rank { top: 5%; left: 5%; }
+.file { bottom: 5%; right: 6%; }
+
+.pieces { position: absolute; inset: 0; pointer-events: none; }
+.piece {
+  position: absolute;
+  width: 12.5%;
+  height: 12.5%;
+  padding: 0.5%;
+  transition: transform var(--glide);
+}
+.dragging { transition: none; z-index: 2; }
+.frozen svg:first-child { filter: drop-shadow(0 0 2px var(--frozen)) drop-shadow(0 0 1px var(--frozen)); }
+.disabled svg:first-child { opacity: 0.45; }
+.asleep { opacity: 0.6; }
+.snow, .lock { position: absolute; width: 34%; height: 34%; right: 2%; top: 2%; }
+.snow { fill: var(--frozen); stroke: #fff; stroke-width: 1.6; stroke-linecap: round; }
+.lock {
+  left: 2%;
+  right: auto;
+  display: grid;
+  place-items: center;
+  border-radius: 25%;
+  background: var(--disabled);
+  color: #fff;
+  font-size: clamp(0.6rem, 2.8cqi, 1rem);
+  font-weight: 700;
+  line-height: 1;
+}
