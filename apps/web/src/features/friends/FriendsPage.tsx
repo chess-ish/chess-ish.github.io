@@ -130,7 +130,7 @@ function Sent({ request: { id, player } }: { readonly request: FriendRequest }) 
 const Player = ({ player, children }: { readonly player: FoundPlayer; readonly children?: ReactNode }) => (
   <span className={styles.player}>
     <span className={styles.avatar}><AvatarIcon avatar={player.avatar} /></span>
-    <span className={styles.about}><strong>{player.username}</strong><br />{children}Rating {player.rating}</span>
+    <span className={styles.about}><strong><Link to={`/player/${player.username}`}>{player.username}</Link></strong><br />{children}Rating {player.rating}</span>
   </span>
 );
 

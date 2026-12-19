@@ -33,7 +33,7 @@ export function clockText(ms: number): string {
 /** A message for moves worth explaining, or null for a plain misclick. */
 export const illegalText = (reason: IllegalReason): string | null => ILLEGAL[reason] ?? null;
 
-const REASONS: Readonly<Record<EndReason, string>> = {
+export const REASONS: Readonly<Record<EndReason, string>> = {
   checkmate: 'Checkmate',
   stalemate: 'Stalemate: no legal move left',
   dead_position: 'Only the two kings are left',
@@ -102,7 +102,7 @@ export function noticesFor(entry: HistoryEntry | undefined, state: GameState, na
 }
 
 /** The last move's squares as they are on the board now, after any rotation. */
-export function lastMoveSquares(entry: HistoryEntry | undefined): readonly Square[] {
+export function lastMoveSquares(entry: Pick<HistoryEntry, 'move' | 'events'> | undefined): readonly Square[] {
   if (!entry) return [];
   const squares = [entry.move.from, entry.move.to];
   return entry.events.some((e) => e.type === 'rotated') ? squares.map(rotateSquare) : squares;

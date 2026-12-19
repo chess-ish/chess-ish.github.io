@@ -47,6 +47,7 @@ function Account({ profile }: { readonly profile: Profile }) {
         </div>
       </header>
       <p role="status" className={styles.notice}>{notice}</p>
+      <p><Link to="/profile">Your statistics and games</Link></p>
 
       <fieldset className={styles.avatars}>
         <legend>Your figure</legend>

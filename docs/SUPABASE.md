@@ -20,7 +20,7 @@ This starts Supabase, creates a local signing key and writes `apps/web/.env.loca
 
 You enter every secret yourself. Never paste one into a chat, an issue or a commit.
 
-**Status on 2026-12-19:** steps 1 to 8 are done for the project `kwqilqqtxrwvkhoqflyc`, including all three functions. **The friends migration (Phase 7) is not applied there yet:** repeat step 3.
+**Status on 2026-12-19:** steps 1 to 8 are done for the project `kwqilqqtxrwvkhoqflyc`, including all three functions. The friends migration (Phase 7) was applied on 2026-12-20. **The history migration (Phase 8) is not applied there yet:** repeat step 3.
 
 **1. Create a project** at [supabase.com](https://supabase.com/dashboard) and note its project ref (the first part of its URL).
 

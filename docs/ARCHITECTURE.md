@@ -194,6 +194,13 @@ A finished game first goes into a waiting list in the browser, so a lost connect
 - **Online status.** Every open page reports about every 45 seconds. A player counts as online for 100 seconds after a report, because browsers slow hidden pages to about one report a minute. Logging out ends it at once. Only friends can see it.
 - Changes arrive through the same private message as invitations. The friends page also asks every 30 seconds, because a status that runs out causes no message.
 
+### Statistics, history and tutorial
+
+- `player_stats` is updated in the same transaction that ends a game. Profiles only read it, and the app adds up the modes. Every signed-in player can see every profile; past games are shown only to their players.
+- History pages start after the last game already shown, so a game that ends meanwhile never shifts or hides another.
+- A past game is replayed by the engine from its moves and recorded random outcomes. Online games do not store the Sentinel's starting square; the app works it out from the first Sentinel move or the final position.
+- Tutorial lessons are positions and moves on the real engine, with one fixed random source. Finished lessons are remembered on the device.
+
 ## 7. Security
 
 | Threat | Protection |
@@ -219,6 +226,7 @@ A finished game first goes into a waiting list in the browser, so a lost connect
 | `find_match`, `leave_queue`, `get_lobby`, `send_invitation`, `respond_invitation`, `cancel_invitation` | signed-in player | 5, done |
 | `send_friend_request`, `respond_friend_request`, `cancel_friend_request`, `remove_friend`, `get_friends`, `search_users` | signed-in player | 7 |
 | `report_online`, `report_offline` | signed-in player | 7 |
+| `get_profile`, `get_history` | signed-in player | 8 |
 
 ## 8. Interface direction
 

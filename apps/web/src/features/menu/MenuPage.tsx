@@ -26,6 +26,8 @@ export function MenuPage() {
         <Link to="/play/local" className={controls.button}>
           {unfinished ? 'Continue two-player game' : 'Two players, one device'}
         </Link>
+        <Link to="/tutorial" className={controls.button}>Tutorial</Link>
+        {status !== 'unavailable' && <Link to="/profile" className={controls.button}>Statistics</Link>}
         {status === 'signedOut' && <Link to="/register" className={controls.button}>Create an account</Link>}
         <Link to="/settings" className={controls.button}>Settings</Link>
       </nav>

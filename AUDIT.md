@@ -11,8 +11,9 @@
 | 5. Multiplayer | Approved 2026-12-19. Hosted play not yet proven. |
 | Hosted Supabase | Deployed, including bot-game saving. Sign-in proven, as reported by the project owner. |
 | 6. Bot | Approved 2026-12-19 |
-| 7. Friends | **Complete, waiting for approval** |
-| 8 to 11 | Not started |
+| 7. Friends | Approved |
+| 8. Tutorial and statistics | **Complete, waiting for approval** |
+| 9 to 11 | Not started |
 
 ---
 
@@ -434,11 +435,53 @@ Final run: type checks, lint and build pass. **Engine 127 of 127, bot 21 of 21, 
 
 ### Known issues and limits
 
-- **Hosted project:** the friends migration is not applied there, so friends do not work on it yet.
+- **Hosted project:** the friends migration was applied on 2026-12-20 after approval. Its functions can be called by signed-in players only. Friends have not been tried there with real accounts.
 - After closing the page without logging out, a player is shown as online for up to 100 seconds.
 - Every signed-in player can find every username. There is no blocking of players. A refused player can ask again after a day, and anyone can still send game invitations by username.
 - Phones, Safari and Firefox were not tested.
 
 ### Remaining work
 
-Applying the friends migration to the hosted project, then Phases 8 to 11. Phase 8 (tutorial and statistics) starts only after explicit approval.
+Phases 8 to 11.
+
+---
+
+## Phase 8: Tutorial and statistics (2026-12-20)
+
+### Completed
+
+| Spec item | Where |
+|---|---|
+| Interactive tutorial, six lessons | `apps/web/src/features/tutorial` |
+| Game history with replay | `supabase/migrations/20261220000000_history.sql`, `apps/web/src/features/profile` |
+| Player statistics: all twelve values of section 9 | Same |
+| Profile pages, own and of other players | Same |
+| Menu entries "Tutorial" and "Statistics" | `apps/web/src/features/menu/MenuPage.tsx` |
+
+The lessons cover the six topics of section 5 on the real engine. The learner makes the moves; wrong moves are explained and not played. "Show me" plays the solution, steps can be skipped or repeated, and finished lessons are marked.
+
+### Test results
+
+Final run: type checks, lint and build pass. **Engine 127 of 127, bot 21 of 21, web 118 of 118, backend 93 of 93** (local stack, database rebuilt from the migrations).
+
+- Every exercise is solved on the engine, and every planned answer of the opponent is legal after every accepted move.
+- Online games rebuilt from their stored moves match the original position after every move, in 144 generated games.
+- The statistics on a profile match the games in the history.
+
+**Browser:** one game against the bot was played, saved, counted, listed and replayed. Its Sentinel moves and disabled piece matched the move list. The profile, replay and a lesson do not overflow at 375x812.
+
+**Planted faults:** app 14 of 16 and server 9 of 9 caught at first. One missing check was added. The other fault was in fallback code, which was replaced by an opponent answer that is always legal, with a test for it. Unmodified controls passed.
+
+### Known issues and limits
+
+- **Hosted project:** the history migration is not applied there, so statistics and past games do not load on it yet. The tutorial needs no server.
+- Two-player games on one device are not counted or listed. They have no account behind them.
+- Finished lessons are remembered on the device, not in the account.
+- Every signed-in player can see the statistics of every other player, but not their games.
+- Watching an online game again was tested with generated games, not in the browser.
+- The average duration counts all the time between the start and the end of a game.
+- Phones, Safari and Firefox were not tested.
+
+### Remaining work
+
+Applying the history migration to the hosted project, then Phases 9 to 11. Phase 9 (graphics and visual polish) starts only after explicit approval.
