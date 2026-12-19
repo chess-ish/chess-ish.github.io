@@ -48,8 +48,12 @@ export interface MoveRequest {
 }
 
 const MESSAGES: Readonly<Record<string, string>> = {
+  already_friends: 'You are already friends.',
   already_invited: 'You have already invited this player.',
   already_invited_you: 'This player has already invited you. Accept their invitation instead.',
+  already_requested: 'You have already asked this player.',
+  asked_recently: 'This player declined your request. You can ask again after a day.',
+  cannot_befriend_yourself: 'That is your own username.',
   cannot_invite_yourself: 'You cannot invite yourself.',
   game_not_found: 'This game does not exist, or you are not one of its players.',
   game_over: 'The game is already over.',
@@ -60,6 +64,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   out_of_date: 'The position had already changed.',
   out_of_time: 'Your time ran out before the move arrived.',
   player_not_found: 'No player has that username.',
+  request_gone: 'This request is no longer open.',
   too_early: 'You can offer a draw once both players have moved.',
   too_many_attempts: 'That was too often. Please wait a few minutes.',
 };

@@ -1,18 +1,11 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import controls from '../../styles/controls.module.css';
-import { errorText } from './api.ts';
 import { acceptInvitation, declineInvitation } from './lobbyStore.ts';
+import { useAction } from './useAction.ts';
 
 export function InvitationActions({ id, player }: { readonly id: string; readonly player: string }) {
   const navigate = useNavigate();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const run = (action: () => Promise<void>) => () => {
-    setBusy(true);
-    setError(null);
-    action().catch((e: unknown) => setError(errorText(e))).finally(() => setBusy(false));
-  };
+  const { busy, error, run } = useAction();
   return (
     <span className={controls.row}>
       {error && <span role="alert">{error}</span>}

@@ -19,6 +19,7 @@ export function MenuPage() {
       </p>
       <nav className={styles.modes} aria-label="Play">
         {status !== 'unavailable' && <Link to="/play/online" className={controls.primary}>Play online</Link>}
+        {status !== 'unavailable' && <Link to="/friends" className={controls.button}>Play with friends</Link>}
         <Link to="/play/bot" className={controls.button}>
           {unfinishedBot ? 'Continue game against the bot' : 'Play against the bot'}
         </Link>

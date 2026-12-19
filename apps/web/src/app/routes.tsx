@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router';
 import { AccountPage } from '../features/account/AccountPage.tsx';
 import { LoginPage, RecoverPage, RegisterPage } from '../features/account/SignInPages.tsx';
 import { BotGamePage } from '../features/bot-game/BotGamePage.tsx';
+import { FriendsPage } from '../features/friends/FriendsPage.tsx';
 import { LocalGamePage } from '../features/local-game/LocalGamePage.tsx';
 import { MenuPage } from '../features/menu/MenuPage.tsx';
 import { OnlineGamePage } from '../features/online/OnlineGamePage.tsx';
@@ -21,6 +22,7 @@ export const routes: RouteObject[] = [
       { path: '/play/local', element: <LocalGamePage /> },
       { path: '/play/online', element: <OnlinePage /> },
       { path: '/game/:id', element: <OnlineGamePage /> },
+      { path: '/friends', element: <FriendsPage /> },
       { path: '/settings', element: <SettingsPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },

@@ -11,7 +11,8 @@
 | 5. Multiplayer | Approved 2026-12-19. Hosted play not yet proven. |
 | Hosted Supabase | Deployed, including bot-game saving. Sign-in proven, as reported by the project owner. |
 | 6. Bot | Approved 2026-12-19 |
-| 7 to 11 | Not started |
+| 7. Friends | **Complete, waiting for approval** |
+| 8 to 11 | Not started |
 
 ---
 
@@ -403,3 +404,41 @@ Either player may move the Sentinel instead of a piece, and the other may move i
 ### Remaining work
 
 Phases 7 to 11. Phase 7 (friends) was approved together with Phase 6.
+
+---
+
+## Phase 7: Friends and social features (2026-12-19)
+
+### Completed
+
+| Spec item | Where |
+|---|---|
+| Friend requests: send, accept, decline, cancel | `supabase/migrations/20261219230000_friends.sql`, `apps/web/src/features/friends` |
+| Friends list, removing friends | Same |
+| Username search | By the first letters, ten results at most |
+| Online status | Visible to friends only |
+| Game invitations from the friends list | Uses the invitations from Phase 5: invite, cancel, accept, decline, pending invitations |
+| Menu and header | "Play with friends", "Friends" with the number of open requests |
+
+### Test results
+
+Final run: type checks, lint and build pass. **Engine 127 of 127, bot 21 of 21, web 67 of 67, backend 88 of 88** (local stack).
+
+**Browser, two players with separate logins:** search, request, notice in the header, accept, invitation, both taken into the game, a friend shown as offline right after logging out, and removing a friend. At 375x812 nothing overflows.
+
+**Planted faults:** app 7 of 9 and server 13 of 14 caught at first. The three missing checks were added and catch theirs now: removing one friend must keep the others, messages about friends, and late answers for another account. Unmodified controls passed.
+
+### Found and fixed
+
+- A long username pushed the other header links out of view on phones. Only the username shrinks now.
+
+### Known issues and limits
+
+- **Hosted project:** the friends migration is not applied there, so friends do not work on it yet.
+- After closing the page without logging out, a player is shown as online for up to 100 seconds.
+- Every signed-in player can find every username. There is no blocking of players. A refused player can ask again after a day, and anyone can still send game invitations by username.
+- Phones, Safari and Firefox were not tested.
+
+### Remaining work
+
+Applying the friends migration to the hosted project, then Phases 8 to 11. Phase 8 (tutorial and statistics) starts only after explicit approval.

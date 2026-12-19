@@ -1,17 +1,13 @@
-import type { Occupant } from '@chess-ish/engine';
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
-import { PieceIcon } from '../../game/board/PieceIcon.tsx';
 import controls from '../../styles/controls.module.css';
 import { AccountForm, Field, NewPasswordField } from './AccountForm.tsx';
 import styles from './account.module.css';
 import { AVATARS, loadProfile, saveAvatar, useAccount } from './accountStore.ts';
-import type { Avatar, Profile } from './accountStore.ts';
+import type { Profile } from './accountStore.ts';
+import { AvatarIcon } from './AvatarIcon.tsx';
 import { changePassword, logout, replaceRecoveryCodes } from './identity.ts';
 import { RecoveryCodes } from './RecoveryCodes.tsx';
-
-const avatarPiece = (avatar: Avatar): Occupant =>
-  avatar === 'sentinel' ? avatar : { id: avatar, type: avatar, owner: 'A', color: 'white' };
 
 export function AccountPage() {
   const { status, profile } = useAccount();
@@ -42,7 +38,7 @@ function Account({ profile }: { readonly profile: Profile }) {
   return (
     <section className={styles.page}>
       <header className={styles.profile}>
-        <span className={styles.portrait}><PieceIcon occupant={avatarPiece(profile.avatar)} /></span>
+        <span className={styles.portrait}><AvatarIcon avatar={profile.avatar} /></span>
         <div>
           <h1>{profile.username}</h1>
           <p className={styles.help}>
@@ -63,7 +59,7 @@ function Account({ profile }: { readonly profile: Profile }) {
                   setNotice(ok ? 'Figure saved.' : 'Your figure could not be saved.'));
               }}
             />
-            <PieceIcon occupant={avatarPiece(avatar)} />
+            <AvatarIcon avatar={avatar} />
             <span className="visually-hidden">{avatar}</span>
           </label>
         ))}

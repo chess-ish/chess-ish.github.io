@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { clockText } from '../../game/text.ts';
 import controls from '../../styles/controls.module.css';
 import { AccountForm, Field } from '../account/AccountForm.tsx';
+import { AccountProblem, NeedsAccount } from '../account/AccountProblem.tsx';
 import { useAccount } from '../account/accountStore.ts';
 import type { Profile } from '../account/accountStore.ts';
 import { errorText } from './api.ts';
@@ -11,6 +12,7 @@ import { cancelInvitation, refreshLobby, sendInvitation, useLobby } from './lobb
 import type { Lobby } from './lobbyStore.ts';
 import styles from './online.module.css';
 import { useMatchmaking } from './useMatchmaking.ts';
+import { useOpenNewGame } from './useOpenNewGame.ts';
 
 export function OnlinePage() {
   const { status, profile } = useAccount();
@@ -18,18 +20,9 @@ export function OnlinePage() {
     <section className={styles.page}>
       <h1>Play online</h1>
       {status === 'signedIn' && <OnlineMenu profile={profile} />}
-      {status === 'loading' && <p role="status">Loading your account…</p>}
-      {status === 'error' && <p role="alert">Your account could not be loaded. <Link to="/account">Try again</Link></p>}
+      <AccountProblem status={status} />
       {status === 'unavailable' && <p>Online play is not available in this copy of chess-ish.</p>}
-      {status === 'signedOut' && (
-        <>
-          <p>To play against others you need an account. A username and a password are enough.</p>
-          <div className={controls.row}>
-            <Link to="/register" className={controls.primary}>Create an account</Link>
-            <Link to="/login" className={controls.button}>Log in</Link>
-          </div>
-        </>
-      )}
+      {status === 'signedOut' && <NeedsAccount>To play against others you need an account.</NeedsAccount>}
     </section>
   );
 }
@@ -58,18 +51,6 @@ function OnlineMenu({ profile }: { readonly profile: Profile }) {
       <p className={styles.small}>Each player has 10 minutes, plus 5 seconds for every move.</p>
     </>
   );
-}
-
-/** Opens a game that starts while this page is open, for example after an accepted invitation. */
-function useOpenNewGame(lobby: Lobby | null): void {
-  const navigate = useNavigate();
-  const known = useRef<ReadonlySet<string> | null>(null);
-  useEffect(() => {
-    if (!lobby) return;
-    const started = known.current && lobby.games.find((g) => !known.current?.has(g.id));
-    known.current = new Set(lobby.games.map((g) => g.id));
-    if (started) void navigate(`/game/${started.id}`);
-  }, [lobby, navigate]);
 }
 
 function RandomOpponent({ rating }: { readonly rating: number }) {

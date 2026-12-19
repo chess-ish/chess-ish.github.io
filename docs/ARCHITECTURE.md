@@ -187,6 +187,13 @@ Limits count positions, so a level is equally strong on every device. Only a dev
 
 A finished game first goes into a waiting list in the browser, so a lost connection or a new game does not lose it. It is sent again when the bot page is next opened. The `bot-game` function, separate from online play, replays the game and works out the result itself before recording statistics. It saves at most 100 games per player and day. This cannot prove that a person chose the moves or that the random outcomes were honest. Bot results therefore never affect rating and are shown separately.
 
+### Friends
+
+- Two players become friends when one accepts the other's request, or when both ask each other. Requests between the same two players are handled one after the other, so crossing requests make one friendship.
+- After a refusal, the same player can ask again only after a day.
+- **Online status.** Every open page reports about every 45 seconds. A player counts as online for 100 seconds after a report, because browsers slow hidden pages to about one report a minute. Logging out ends it at once. Only friends can see it.
+- Changes arrive through the same private message as invitations. The friends page also asks every 30 seconds, because a status that runs out causes no message.
+
 ## 7. Security
 
 | Threat | Protection |
@@ -210,7 +217,8 @@ A finished game first goes into a waiting list in the browser, so a lost connect
 | `commit_move` | backend | 5, done |
 | `get_game`, `game_heartbeat`, `resign_game`, `offer_draw`, `decline_draw`, `claim_abandoned` | signed-in player | 5, done |
 | `find_match`, `leave_queue`, `get_lobby`, `send_invitation`, `respond_invitation`, `cancel_invitation` | signed-in player | 5, done |
-| `send_friend_request`, `respond_friend_request`, `remove_friend`, `search_users` | signed-in player | 7 |
+| `send_friend_request`, `respond_friend_request`, `cancel_friend_request`, `remove_friend`, `get_friends`, `search_users` | signed-in player | 7 |
+| `report_online`, `report_offline` | signed-in player | 7 |
 
 ## 8. Interface direction
 

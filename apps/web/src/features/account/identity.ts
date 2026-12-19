@@ -68,6 +68,11 @@ export const replaceRecoveryCodes = async (username: string, password: string): 
   (await call<{ recoveryCodes: string[] }>('recovery-codes', { username, password })).recoveryCodes;
 
 export async function logout(everywhere: boolean): Promise<void> {
+  // Friends then see it at once. Logging out must not wait long for this, or fail with it.
+  await Promise.race([
+    backend().rpc('report_offline').then(() => null, () => null),
+    new Promise((done) => { setTimeout(done, 1_500); }),
+  ]);
   const { error } = await backend().auth.signOut({ scope: everywhere ? 'global' : 'local' });
   if (error) throw new IdentityError('Logging out failed. Please try again.');
 }

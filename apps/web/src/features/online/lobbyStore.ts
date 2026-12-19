@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { useAccount } from '../account/accountStore.ts';
+import { refreshFriends } from '../friends/friendsStore.ts';
 import { listen, rpc } from './api.ts';
 
 export interface Invitation {
@@ -23,18 +24,25 @@ export interface Lobby {
 /** null until loaded, and while nobody is signed in. */
 export const useLobby = create<{ readonly lobby: Lobby | null }>()(() => ({ lobby: null }));
 
-let user: string | null = null;
+const currentUser = (): string | null => useAccount.getState().profile?.id ?? null;
 
 export async function refreshLobby(): Promise<void> {
-  const asked = user;
+  const asked = currentUser();
   if (!asked) return;
   // After a failure the old list stays; the next message or visit refreshes it.
   const lobby = await rpc<Lobby>('get_lobby').catch(() => null);
-  if (lobby && user === asked) useLobby.setState({ lobby });
+  if (lobby && currentUser() === asked) useLobby.setState({ lobby });
 }
 
-/** Follows invitations and games of whoever is signed in. */
+/** The server sends one kind of message for invitations, games and friends alike. */
+function refresh(): void {
+  void refreshLobby();
+  void refreshFriends();
+}
+
+/** Follows invitations, games and friends of whoever is signed in. */
 export function watchLobby(): void {
+  let user: string | null = null;
   let stop = (): void => {};
   const follow = (id: string | null): void => {
     if (id === user) return;
@@ -42,14 +50,14 @@ export function watchLobby(): void {
     user = id;
     useLobby.setState({ lobby: null });
     stop = id
-      ? listen(`user:${id}`, 'lobby', () => void refreshLobby(), (live) => { if (live) void refreshLobby(); })
+      ? listen(`user:${id}`, 'lobby', refresh, (live) => { if (live) refresh(); })
       : () => {};
-    void refreshLobby();
+    refresh();
   };
-  follow(useAccount.getState().profile?.id ?? null);
-  useAccount.subscribe(({ profile }) => follow(profile?.id ?? null));
+  follow(currentUser());
+  useAccount.subscribe(() => follow(currentUser()));
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') void refreshLobby();
+    if (document.visibilityState === 'visible') refresh();
   });
 }
 
