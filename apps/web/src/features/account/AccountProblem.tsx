@@ -1,11 +1,18 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { Loading, Problem } from '../../app/States.tsx';
 import controls from '../../styles/controls.module.css';
 
 /** What pages for signed-in players show while the account is loading or failed to load. */
 export function AccountProblem({ status }: { readonly status: string }) {
-  if (status === 'loading') return <p role="status">Loading your account…</p>;
-  if (status === 'error') return <p role="alert">Your account could not be loaded. <Link to="/account">Try again</Link></p>;
+  if (status === 'loading') return <Loading>Loading your account…</Loading>;
+  if (status === 'error') {
+    return (
+      <Problem text="Your account could not be loaded.">
+        <Link to="/account" className={controls.primary}>Try again</Link>
+      </Problem>
+    );
+  }
   return null;
 }
 

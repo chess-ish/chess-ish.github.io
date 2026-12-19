@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router';
 import { useStore } from 'zustand';
 import { GameView } from '../../game/GameView.tsx';
 import type { GameSession } from '../../game/session.ts';
+import { Loading } from '../../app/States.tsx';
 import controls from '../../styles/controls.module.css';
 import { loadProfile, useAccount } from '../account/accountStore.ts';
 import { gameServer } from './api.ts';
@@ -23,7 +24,7 @@ export function OnlineGamePage() {
   return (
     <section className={styles.page}>
       <h1>Online game</h1>
-      {status === 'loading' ? <p role="status">Loading…</p> : <p>Please <Link to="/login">log in</Link> to see this game.</p>}
+      {status === 'loading' ? <Loading>Loading…</Loading> : <p>Please <Link to="/login">log in</Link> to see this game.</p>}
     </section>
   );
 }
@@ -44,7 +45,7 @@ function OnlineGame({ gameId, userId }: { readonly gameId: string; readonly user
         <h1>Online game</h1>
         {online.phase === 'missing'
           ? <p>This game does not exist, or you are not one of its players. <Link to="/play/online">Play online</Link></p>
-          : <p role="status">{connected ? 'Loading the game…' : 'No connection. Trying again…'}</p>}
+          : <Loading>{connected ? 'Loading the game…' : 'No connection. Trying again…'}</Loading>}
       </section>
     );
   }

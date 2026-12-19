@@ -1,0 +1,14 @@
+.loading { display: flex; align-items: center; gap: var(--space-3); min-height: 3rem; color: var(--ink-soft); }
+.tile {
+  flex: none;
+  width: 1.75rem;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: conic-gradient(var(--board-light) 25%, var(--board-dark) 0 50%, var(--board-light) 0 75%, var(--board-dark) 0);
+  box-shadow: 0 0 0 3px #6a4329;
+  animation: turn 1.6s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+@keyframes turn { 60%, 100% { rotate: 180deg; } }
+.problem { display: grid; justify-items: start; gap: var(--space-3); }
+.king { width: 5rem; padding: 0.4rem; border-radius: var(--radius); background: var(--board-dark); }
+@media (prefers-reduced-motion: reduce) { .tile { animation: none; rotate: 45deg; } }

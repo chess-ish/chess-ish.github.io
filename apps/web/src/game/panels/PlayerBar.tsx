@@ -24,7 +24,7 @@ export function PlayerBar({ state, seat, name, note, clocks, over }: PlayerBarPr
     .toSorted((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
   return (
     <section className={`${styles.player} ${toMove ? styles.toMove : ''}`} aria-label={name}>
-      <div className={styles.info}>
+      <div className={styles.who}>
         <span className={`${styles.swatch} ${color === 'white' ? styles.white : styles.black}`} aria-hidden="true" />
         <span className={styles.name}>{name}</span>
         {note && <span className={styles.note}>{note}</span>}

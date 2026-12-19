@@ -5,6 +5,8 @@ import { routes } from './app/routes.tsx';
 import { watchSession } from './features/account/accountStore.ts';
 import { watchFriends } from './features/friends/friendsStore.ts';
 import { watchLobby } from './features/online/lobbyStore.ts';
+import '@fontsource/young-serif/400.css';
+import '@fontsource-variable/hanken-grotesk/wght.css';
 import './styles/global.css';
 
 const root = document.getElementById('root');

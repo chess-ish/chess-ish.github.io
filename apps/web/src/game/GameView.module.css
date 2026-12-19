@@ -1,10 +1,14 @@
 .game { display: grid; gap: var(--space-4); }
 /* The board must fit the window with both player bars visible. */
-.table { width: min(100%, calc(100dvh - 11.25rem)); min-width: min(100%, 18rem); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+.table { width: min(100%, calc(100dvh - 11.75rem)); min-width: min(100%, 18rem); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--frame) + 6px); padding: 0 calc(var(--frame) + 2px); }
 .side { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 
 @media (min-width: 56rem) {
   .game { grid-template-columns: minmax(0, 1fr) 22rem; gap: var(--space-8); }
+}
+/* Phones held sideways. */
+@media (max-height: 30rem) and (min-width: 40rem) and (max-width: 55.99rem) {
+  .game { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); }
 }
 @media (max-width: 40rem) {
   .game { margin: 0 calc(-1 * var(--space-2)); }

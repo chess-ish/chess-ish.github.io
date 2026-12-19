@@ -59,7 +59,7 @@ function RandomOpponent({ rating }: { readonly rating: number }) {
     <section className={styles.section}>
       <h2>Random opponent</h2>
       <p>A rated game against someone of similar strength. Your rating is {rating}.</p>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className={controls.note}>{error}</p>}
       {since === null ? (
         <button type="button" className={controls.primary} onClick={search}>Find an opponent</button>
       ) : (
@@ -117,7 +117,7 @@ function Invitations({ lobby }: { readonly lobby: Lobby | null }) {
           ))}
         </ul>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className={controls.note}>{error}</p>}
       <AccountForm submitLabel="Send invitation" describeError={errorText} onSubmit={(f) => sendInvitation(f('player').trim())}>
         <Field label="Username" name="player" autoComplete="off" maxLength={20} />
       </AccountForm>

@@ -1,24 +1,33 @@
 .button {
+  --edge: var(--page-deep);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 2.75rem;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--line);
+  padding: var(--space-2) 1.15rem;
+  border: 0;
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--raised);
+  box-shadow: 0 3px 0 var(--edge);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 650;
+  text-align: center;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color 120ms, translate 80ms, box-shadow 80ms;
 }
-.button:hover { border-color: var(--accent); }
-.primary { composes: button; border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
-.primary:hover { background: var(--accent-strong); }
-.row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.button:hover:not(:disabled) { background: #356a5f; }
+.button:active:not(:disabled) { translate: 0 3px; box-shadow: 0 0 0 var(--edge); }
+.primary { composes: button; --edge: var(--accent-edge); background: var(--accent); color: var(--on-accent); }
+.primary:hover:not(:disabled) { background: #fff3d8; }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-2); padding-bottom: 3px; }
 
 .button:disabled,
 .primary:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* A message with a mark in the colour of what it is about. */
+.note { --tone: var(--link); display: flex; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius); background: color-mix(in oklab, var(--tone) 16%, var(--page)); }
+.note::before { content: ""; flex: none; width: 0.65rem; height: 0.65rem; margin-top: 0.45rem; border-radius: 2px; rotate: 45deg; background: var(--tone); }

@@ -2,6 +2,8 @@ import { opponent } from '@chess-ish/engine';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { GameView } from '../../game/GameView.tsx';
+import { figure } from '../../game/board/figure.ts';
+import { PieceIcon } from '../../game/board/PieceIcon.tsx';
 import type { GameSession } from '../../game/session.ts';
 import controls from '../../styles/controls.module.css';
 import menu from '../menu/MenuPage.module.css';
@@ -19,6 +21,13 @@ export function LocalGamePage() {
   if (!game) {
     return (
       <section className={menu.menu}>
+        <div className={menu.row}>
+          <PieceIcon occupant={figure('king')} />
+          <PieceIcon occupant={figure('queen')} />
+          <PieceIcon occupant="sentinel" />
+          <PieceIcon occupant={figure('queen', 'black')} />
+          <PieceIcon occupant={figure('king', 'black')} />
+        </div>
         <h1>Two players, one device</h1>
         <p>Player 1 starts as White. Pass the device or sit side by side.</p>
         <button type="button" className={controls.primary} onClick={start}>Start game</button>

@@ -1,17 +1,39 @@
+/* Registered, so that a figure can change colour gradually when the board turns. */
+@property --fill { syntax: "<color>"; inherits: true; initial-value: #fff; }
+@property --shadow { syntax: "<color>"; inherits: true; initial-value: #ccc; }
+@property --stroke { syntax: "<color>"; inherits: true; initial-value: #333; }
+@property --mark { syntax: "<color>"; inherits: true; initial-value: #333; }
+
 .icon {
   display: block;
   width: 100%;
   height: 100%;
-  fill: var(--fill);
-  stroke: var(--stroke);
-  stroke-width: 1.75;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  transition: fill var(--glide), stroke var(--glide);
+  overflow: visible;
+  transition:
+    --fill 400ms var(--recolor-delay, 0ms), --shadow 400ms var(--recolor-delay, 0ms),
+    --stroke 400ms var(--recolor-delay, 0ms), --mark 400ms var(--recolor-delay, 0ms),
+    transform 420ms cubic-bezier(0.5, 0, 0.7, 1.35) var(--fall-delay, 0ms), opacity 420ms var(--fall-delay, 0ms);
 }
-.white { --fill: var(--piece-white); --stroke: var(--piece-white-line); --mark: var(--piece-white-line); }
-.black { --fill: var(--piece-black); --stroke: var(--piece-black-line); --mark: #cbbfb3; }
-.neutral { --fill: var(--sentinel); --stroke: var(--sentinel-line); }
-.mark { fill: none; stroke: var(--mark); }
-.detail { fill: var(--mark); stroke: none; }
-.eye { fill: #d9fbf5; }
+.fallen { transform: translate(2%, 11%) rotate(84deg); opacity: 0.85; }
+/* Cold: every colour is pulled towards blue. */
+.frozen.white { --fill: #e2f3fb; --shadow: #aecfdf; --stroke: #35586a; --mark: #5c8297; }
+.frozen.black { --fill: #3f5362; --shadow: #2b3c49; --stroke: #101d26; --mark: #a9cbdd; }
+.white { --fill: #fffaf0; --shadow: #dccdb4; --stroke: #4a3a30; --mark: #6b5648; }
+.black { --fill: #4b403b; --shadow: #332a27; --stroke: #15100e; --mark: #b8a798; }
+.neutral { --fill: #37a198; --shadow: #1f7a73; --stroke: #0b3a37; --mark: #0b3a37; }
+.body { fill: var(--fill); }
+.shade { fill: var(--shadow); }
+.line { fill: none; stroke: var(--stroke); stroke-width: 1.8; stroke-linejoin: round; }
+.cut { fill: none; stroke: var(--mark); stroke-width: 1.5; stroke-linecap: round; }
+.dot { fill: var(--mark); }
+.eye { fill: #f3fffb; stroke: var(--stroke); stroke-width: 1.4; }
+.iris { fill: var(--stroke); }
+.lid { fill: none; stroke: var(--stroke); stroke-width: 1.8; stroke-linecap: round; }
+.ice { fill: rgb(176 224 244 / 72%); stroke: #f4fcff; stroke-width: 1.2; stroke-linejoin: round; }
+.glint { fill: none; stroke: rgb(255 255 255 / 75%); stroke-width: 0.9; }
+.ice, .glint { animation: freeze 450ms ease-out; transform-origin: 50% 94%; }
+@keyframes freeze { from { opacity: 0; transform: scaleY(0.1); } }
+@media (prefers-reduced-motion: reduce) {
+  .icon { transition: none; }
+  .ice, .glint { animation: none; }
+}

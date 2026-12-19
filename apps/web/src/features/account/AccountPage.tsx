@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router';
+import { Loading } from '../../app/States.tsx';
 import controls from '../../styles/controls.module.css';
 import { AccountForm, Field, NewPasswordField } from './AccountForm.tsx';
 import styles from './account.module.css';
@@ -12,7 +13,7 @@ import { RecoveryCodes } from './RecoveryCodes.tsx';
 export function AccountPage() {
   const { status, profile } = useAccount();
   if (status === 'signedIn') return <Account profile={profile} />;
-  if (status === 'loading') return <section className={styles.page} aria-busy="true"><p role="status">Loading your account…</p></section>;
+  if (status === 'loading') return <section className={styles.page} aria-busy="true"><Loading>Loading your account…</Loading></section>;
   if (status === 'error') {
     return (
       <section className={styles.page} role="alert">

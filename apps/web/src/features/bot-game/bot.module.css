@@ -6,3 +6,4 @@
 .choice input { accent-color: var(--accent); flex: none; }
 .small { color: var(--ink-soft); font-size: 0.925rem; }
 .actions { display: grid; gap: var(--space-3); }
+.figure { flex: none; width: 3rem; padding: 0.25rem; border-radius: 0.4rem; background: var(--board-dark); }

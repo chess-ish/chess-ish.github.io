@@ -1,5 +1,5 @@
 import { opponent } from '@chess-ish/engine';
-import type { Seat } from '@chess-ish/engine';
+import type { GameEvent, Seat } from '@chess-ish/engine';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSettings } from '../features/settings/settingsStore.ts';
@@ -9,6 +9,7 @@ import { MoveHistory } from './panels/MoveHistory.tsx';
 import { PlayerBar } from './panels/PlayerBar.tsx';
 import { StatusPanel } from './panels/StatusPanel.tsx';
 import type { GameSession } from './session.ts';
+import { useMoveSounds } from './sound.ts';
 import { isFlipped, lastMoveSquares } from './text.ts';
 
 interface GameViewProps {
@@ -17,11 +18,14 @@ interface GameViewProps {
   readonly actions: ReactNode;
 }
 
+const NO_EVENTS: readonly GameEvent[] = [];
+
 /** The game screen. Knows nothing about where the game comes from. */
 export function GameView({ session, actions }: GameViewProps) {
   const { state, history, names, viewer, controls, clocks, notes } = session;
   const { followPieces, showCoordinates, showLegalMoves } = useSettings();
   const [message, setMessage] = useState<{ ply: number; text: string } | null>(null);
+  useMoveSounds(state.ply, history.at(-1)?.events ?? NO_EVENTS, state.outcome !== null);
   const flipped = isFlipped(state, viewer, followPieces);
   const bottom: Seat = flipped ? state.seats.black : state.seats.white;
   const bar = (seat: Seat) => (

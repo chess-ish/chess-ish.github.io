@@ -17,10 +17,11 @@ export function StatusPanel({ session, message }: StatusPanelProps) {
   const frozen = frozenSquares(state);
   const disabledAt = state.disabled && findPiece(state.board, state.disabled.pieceId);
   const disabled = disabledAt === null ? null : state.board[disabledAt];
+  const headline = state.outcome ? styles.ended : isInCheck(state) ? styles.inCheck : '';
   return (
     <section className={styles.status} aria-label="Game status">
       <div aria-live="polite" className={styles.live}>
-        <p className={`${styles.headline} ${isInCheck(state) ? styles.inCheck : ''}`}>
+        <p className={`${styles.headline} ${headline}`}>
           {session.aborted ? 'Game called off. It does not count.' : statusText(state, names)}
         </p>
         {notices.map(({ kind, text }) => (

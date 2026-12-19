@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { NotFoundPage } from '../../app/ErrorPages.tsx';
 import { Board } from '../../game/board/Board.tsx';
 import game from '../../game/GameView.module.css';
+import { useMoveSounds } from '../../game/sound.ts';
 import { isFlipped, lastMoveSquares } from '../../game/text.ts';
 import controls from '../../styles/controls.module.css';
 import { advance, LESSONS, parseMove } from './lessons.ts';
@@ -55,6 +56,7 @@ function Steps({ lesson }: { readonly lesson: Lesson }) {
   const last = index === lesson.steps.length - 1;
   const waiting = queue.length > 0;
 
+  useMoveSounds(state.ply, position.events, state.outcome !== null);
   useEffect(() => {
     if (!waiting) return;
     const timer = setTimeout(() => setProgress(playNext), PAUSE);

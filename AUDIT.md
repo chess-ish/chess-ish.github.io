@@ -12,8 +12,9 @@
 | Hosted Supabase | Deployed, including bot-game saving. Sign-in proven, as reported by the project owner. |
 | 6. Bot | Approved 2026-12-19 |
 | 7. Friends | Approved |
-| 8. Tutorial and statistics | **Complete, waiting for approval** |
-| 9 to 11 | Not started |
+| 8. Tutorial and statistics | Approved 2026-12-20 |
+| 9. Graphics and visual polish | **Complete, waiting for approval** |
+| 10 and 11 | Not started |
 
 ---
 
@@ -474,7 +475,7 @@ Final run: type checks, lint and build pass. **Engine 127 of 127, bot 21 of 21, 
 
 ### Known issues and limits
 
-- **Hosted project:** the history migration is not applied there, so statistics and past games do not load on it yet. The tutorial needs no server.
+- **Hosted project:** the history migration was applied on 2026-12-20 after approval. Its functions can be called by signed-in players only. Statistics have not been tried there with real accounts.
 - Two-player games on one device are not counted or listed. They have no account behind them.
 - Finished lessons are remembered on the device, not in the account.
 - Every signed-in player can see the statistics of every other player, but not their games.
@@ -484,4 +485,50 @@ Final run: type checks, lint and build pass. **Engine 127 of 127, bot 21 of 21, 
 
 ### Remaining work
 
-Applying the history migration to the hosted project, then Phases 9 to 11. Phase 9 (graphics and visual polish) starts only after explicit approval.
+Phases 9 to 11.
+
+---
+
+## Phase 9: Graphics and visual polish (2026-12-20)
+
+### Completed
+
+| Spec item | Where |
+|---|---|
+| Visual identity: colours, type, icon | `apps/web/src/styles`, `apps/web/public/icon.svg` |
+| Original figurines and Sentinel | `apps/web/src/game/board/figures.ts`, `PieceIcon.tsx` |
+| Chessboard, frozen and disabled pieces, check, end of the game | `apps/web/src/game/board` |
+| Rotation transition | `change.ts`, `turnBoard.ts` in the same folder |
+| Main menu with an example game that plays by itself | `apps/web/src/features/menu` |
+| Sounds, with a switch and a volume control | `apps/web/src/game/sound.ts`, settings page |
+| Loading and error states | `apps/web/src/app/States.tsx` |
+| Responsive design, micro-interactions, accessibility | All pages |
+
+The design is described in ARCHITECTURE.md section 8.
+
+### Test results
+
+Final run: type checks, lint and build pass. **Engine 127 of 127, bot 21 of 21, web 138 of 138, backend 93 of 93** (local stack).
+
+- **Sizes:** menu and game viewed at 375x812, 768x1024 and 1280x800, the game also at 812x375. The remaining pages were viewed at one or two sizes. An automated check of every page except running online games at 375x812 found no overflow.
+- **Accessibility:** axe-core 4.14.1 finds nothing on the 14 pages checked, after one correction. Text contrast was also checked by calculation: all text reaches 4.5 to 1, large text 3 to 1.
+- **Planted faults:** 17 of 18 caught at first. The missing check was added and catches its fault now. The unmodified control passed.
+
+### Found and fixed
+
+- The letters and numbers on dark squares had too little contrast (3.5 to 1).
+- They were also part of the square buttons, so the visible text differed from the spoken name. They are a separate layer now.
+- Pages faded in from invisible and could stay blank for a moment on a busy device. They only slide now.
+
+### Known issues and limits
+
+- **Nobody has heard the sounds yet.** Tests prove which sound is played and when, not how it sounds. They need a person's ear.
+- The turn was checked halfway and at its end, not watched at full speed. Smoothness on slow phones is unknown.
+- A running online game was not opened in the new design. It uses the same game screen as the other modes.
+- There is one theme, and it is dark.
+- The script is 650 kB, 195 kB compressed. Vite warns above 500 kB. Phase 10 reviews performance.
+- Real phones, Safari and Firefox were not tested.
+
+### Remaining work
+
+Phases 10 and 11. Phase 10 (testing and quality assurance) starts only after explicit approval.

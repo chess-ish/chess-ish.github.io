@@ -1,15 +1,19 @@
+/* A wooden frame round the squares. It is a shadow, so it turns with the board and takes no space. */
 .board {
   position: relative;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 4px;
-  overflow: hidden;
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 2px #3c2416, 0 0 0 var(--frame) #6a4329, 0 0 0 calc(var(--frame) + 2px) #3c2416,
+    0 1.5rem 2.5rem rgb(0 0 0 / 38%);
   outline: none;
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
   container-type: inline-size;
 }
+.turned { --recolor-delay: 750ms; --fall-delay: 1500ms; }
 .row { display: grid; grid-template-columns: repeat(8, 1fr); height: 12.5%; }
 .square {
   position: relative;
@@ -19,55 +23,84 @@
   padding: 0;
   border: 0;
   cursor: pointer;
+  transition: background-color 150ms;
   -webkit-tap-highlight-color: transparent;
 }
-.square:focus-visible { outline: 3px solid var(--sentinel-line); outline-offset: -3px; z-index: 1; }
-.light { background-color: var(--board-light); color: var(--accent-strong); }
-.dark { background-color: var(--board-dark); color: var(--board-light); }
-.lastMove { background-image: linear-gradient(var(--last-move), var(--last-move)); }
-.selected { background-image: linear-gradient(var(--selected), var(--selected)); }
-.check { box-shadow: inset 0 0 0 0.35em var(--check); }
+.square:focus-visible { outline: 4px solid #0b3a37; outline-offset: -4px; box-shadow: inset 0 0 0 6px #f3fffb; z-index: 1; }
+.light { background-color: var(--board-light); }
+.dark { background-color: var(--board-dark); }
+.light.lastMove { background-color: #ecd07c; }
+.dark.lastMove { background-color: #bf9440; }
+.light.selected, .dark.selected { background-color: #f2c744; }
+.check { background-image: radial-gradient(circle, #e0301e 20%, rgb(200 40 25 / 70%) 55%, transparent 75%); }
 .target::after {
   content: "";
   position: absolute;
-  inset: 36%;
+  inset: 35%;
   border-radius: 50%;
-  background: rgb(44 36 32 / 38%);
+  background: rgb(16 58 52 / 55%);
+  transition: inset 120ms;
 }
+.target:hover::after { inset: 28%; }
 .capture::after {
   content: "";
   position: absolute;
-  inset: 4%;
+  inset: 3%;
   border-radius: 50%;
-  border: 0.4em solid rgb(44 36 32 / 38%);
+  border: 1cqi solid rgb(16 58 52 / 60%);
 }
-.rank, .file { position: absolute; font-size: clamp(0.6rem, 2.2cqi, 0.8rem); font-weight: 600; line-height: 1; }
-.rank { top: 5%; left: 5%; }
-.file { bottom: 5%; right: 6%; }
+.coordinates { position: absolute; inset: 0; pointer-events: none; color: #6d4128; }
+.onDark { color: #220f05; }
+.rank, .file { position: absolute; font-size: clamp(0.6rem, 2.2cqi, 0.85rem); font-weight: 700; line-height: 1; }
+.rank { left: 0.6%; }
+.file { bottom: 0.6%; }
 
 .pieces { position: absolute; inset: 0; pointer-events: none; }
-.piece {
-  position: absolute;
-  width: 12.5%;
-  height: 12.5%;
-  padding: 0.5%;
-  transition: transform var(--glide);
-}
+.piece { position: absolute; width: 12.5%; height: 12.5%; transition: transform var(--glide); }
+/* The turn is animated as a whole, so single pieces must not travel as well. */
+.turned .piece { transition: none; }
+.piece > * { padding: 5%; }
+.figure { position: relative; width: 100%; height: 100%; transition: scale 140ms ease-out; }
+.picked .figure { scale: 1.1; }
 .dragging { transition: none; z-index: 2; }
-.frozen svg:first-child { filter: drop-shadow(0 0 2px var(--frozen)) drop-shadow(0 0 1px var(--frozen)); }
-.disabled svg:first-child { opacity: 0.45; }
-.asleep { opacity: 0.6; }
-.snow, .lock { position: absolute; width: 34%; height: 34%; right: 2%; top: 2%; }
+.dragging .figure { scale: 1.25; }
+.taken { animation: taken 260ms ease-in 120ms both; }
+@keyframes taken { from { opacity: 1; } to { opacity: 0; scale: 0.6; } }
+
+.gaze { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gaze line {
+  stroke: #d7f6ff;
+  stroke-width: 0.1;
+  stroke-linecap: round;
+  stroke-dasharray: 0 0.21;
+  paint-order: stroke;
+  filter: none;
+  animation: gaze 350ms ease-out 250ms backwards;
+}
+.turned .gaze line { animation-delay: 1400ms; }
+@keyframes gaze { from { opacity: 0; } }
+
+.snow, .lock { position: absolute; width: 34%; height: 34%; right: 1%; top: 1%; }
 .snow { fill: var(--frozen); stroke: #fff; stroke-width: 1.6; stroke-linecap: round; }
 .lock {
   left: 2%;
   right: auto;
   display: grid;
   place-items: center;
-  border-radius: 25%;
+  border-radius: 50%;
   background: var(--disabled);
+  box-shadow: 0 0 0 1.5px #fff;
   color: #fff;
-  font-size: clamp(0.6rem, 2.8cqi, 1rem);
+  font-size: clamp(0.6rem, 2.8cqi, 1.1rem);
   font-weight: 700;
   line-height: 1;
+  animation: appear 250ms ease-out;
+}
+.turned .lock { animation-delay: 1500ms; animation-fill-mode: backwards; }
+@keyframes appear { from { opacity: 0; scale: 0.3; } }
+@media (prefers-reduced-motion: reduce) {
+  .turned { --recolor-delay: 0ms; --fall-delay: 0ms; }
+  .taken { animation: none; opacity: 0; }
+  .gaze line, .lock { animation: none; }
+  .figure, .square, .target::after { transition: none; }
 }

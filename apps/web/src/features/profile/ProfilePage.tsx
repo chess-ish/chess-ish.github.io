@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { Loading, Problem, Retry } from '../../app/States.tsx';
 import { REASONS } from '../../game/text.ts';
 import { useLoaded } from '../../services/useLoaded.ts';
 import controls from '../../styles/controls.module.css';
@@ -36,15 +37,10 @@ function Loaded({ name, user }: { readonly name: string; readonly user: string }
     <section className={styles.page}>
       <h1>Statistics</h1>
       {failed && (
-        <div role="alert" className={styles.section}>
-          <p>The statistics could not be loaded.</p>
-          <div className={controls.row}>
-            <button type="button" className={controls.primary} onClick={retry}>Try again</button>
-          </div>
-        </div>
+        <Problem text="The statistics could not be loaded."><Retry onClick={retry} /></Problem>
       )}
       {profile === null && <p>No player is called “{name}”.</p>}
-      {profile === undefined && !failed && <p role="status">Loading statistics…</p>}
+      {profile === undefined && !failed && <Loading>Loading statistics…</Loading>}
     </section>
   );
 }
@@ -152,14 +148,9 @@ function Games() {
     <section className={styles.section}>
       <h2>Past games</h2>
       {first.failed && (
-        <div role="alert" className={styles.section}>
-          <p>Your games could not be loaded.</p>
-          <div className={controls.row}>
-            <button type="button" className={controls.primary} onClick={first.retry}>Try again</button>
-          </div>
-        </div>
+        <Problem text="Your games could not be loaded."><Retry onClick={first.retry} /></Problem>
       )}
-      {!first.value && !first.failed && <p role="status">Loading your games…</p>}
+      {!first.value && !first.failed && <Loading>Loading your games…</Loading>}
       <ul aria-label="Past games" className={styles.games}>
         {games.map((g) => <Game key={g.id} game={g} />)}
       </ul>
@@ -176,7 +167,7 @@ function Games() {
           </button>
         </div>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className={controls.note}>{error}</p>}
     </section>
   );
 }

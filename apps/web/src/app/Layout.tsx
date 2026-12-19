@@ -8,7 +8,10 @@ export function Layout() {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <Link to="/" className={styles.brand}>chess-ish</Link>
+        <Link to="/" className={styles.brand}>
+          <img src="./icon.svg" alt="" className={styles.logo} />
+          chess-ish
+        </Link>
         <nav aria-label="Main">
           <FriendsLink className={styles.link ?? ''} />
           <AccountLink className={styles.account ?? ''} />

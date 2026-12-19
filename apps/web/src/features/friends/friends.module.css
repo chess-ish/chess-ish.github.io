@@ -1,5 +1,5 @@
 .player { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
-.avatar { flex: none; width: 2.5rem; padding: 2px; border-radius: var(--radius); background: var(--board-dark); }
+.avatar { flex: none; width: 3rem; padding: 2px; border-radius: var(--radius); background: var(--board-dark); }
 .about { min-width: 0; overflow-wrap: anywhere; }
 .online::before, .offline::before { content: ''; display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: var(--space-1); border-radius: 50%; border: 2px solid var(--ink-soft); box-sizing: border-box; }
 .online { font-weight: 600; }

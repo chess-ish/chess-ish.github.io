@@ -1,14 +1,16 @@
 import {
-  explainIllegal, isPiece, legalMoves, squareName,
+  explainIllegal, isPiece, legalMoves, sentinelSquare, squareName,
 } from '@chess-ish/engine';
 import type { GameState, Move, Occupant, PromotionType, Square } from '@chess-ish/engine';
-import { useRef, useState } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { illegalText, occupantName } from '../text.ts';
 import { boardMarks, fromScreen, pickUpProblem, squareLabel, toScreen } from './boardView.ts';
 import styles from './Board.module.css';
+import { firstShown, keyOf, nextShown } from './change.ts';
 import { PieceIcon } from './PieceIcon.tsx';
 import { PromotionDialog } from './PromotionDialog.tsx';
+import { turnBoard } from './turnBoard.ts';
 
 interface BoardProps {
   readonly state: GameState;
@@ -35,8 +37,6 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
 };
 
-const keyOf = (occupant: Occupant): string => (isPiece(occupant) ? occupant.id : 'sentinel');
-
 export function Board(props: BoardProps) {
   const { state, flipped, interactive, lastMove, onMove, onMessage } = props;
   const board = useRef<HTMLDivElement>(null);
@@ -46,6 +46,14 @@ export function Board(props: BoardProps) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const press = useRef<Drag | null>(null);
   const ignoreClick = useRef(false);
+
+  const [seen, setShown] = useState(() => firstShown(state, flipped));
+  const changed = seen.state !== state || seen.flipped !== flipped;
+  const shown = changed ? nextShown(seen, state, flipped) : seen;
+  if (changed) setShown(shown);
+  useLayoutEffect(() => {
+    if (shown.turned && board.current) turnBoard(board.current, shown);
+  }, [shown]);
 
   const active = interactive && !state.outcome && choice?.ply === state.ply ? choice : null;
   const selected = active?.from ?? null;
@@ -166,7 +174,7 @@ export function Board(props: BoardProps) {
   return (
     <div
       ref={board}
-      className={styles.board}
+      className={`${styles.board} ${shown.turned ? styles.turned : ''}`}
       role="grid"
       tabIndex={-1}
       aria-label="Chessboard"
@@ -201,16 +209,36 @@ export function Board(props: BoardProps) {
                   onClick={() => {
                     if (!ignoreClick.current) activate(square);
                   }}
-                >
-                  {props.showCoordinates && column === 0 && <span className={styles.rank}>{name[1]}</span>}
-                  {props.showCoordinates && row === 7 && <span className={styles.file}>{name[0]}</span>}
-                </button>
+                />
               </div>
             );
           })}
         </div>
       ))}
+      {props.showCoordinates && (
+        <div className={styles.coordinates} aria-hidden="true">
+          {ROWS.map((i) => (
+            <Fragment key={i}>
+              <span className={`${styles.rank} ${i % 2 ? styles.onDark : ''}`} style={{ top: `${i * 12.5 + 0.6}%` }}>
+                {squareName(fromScreen(0, i, flipped)!)[1]}
+              </span>
+              <span className={`${styles.file} ${i % 2 ? '' : styles.onDark}`} style={{ right: `${(7 - i) * 12.5 + 0.7}%` }}>
+                {squareName(fromScreen(i, 7, flipped)!)[0]}
+              </span>
+            </Fragment>
+          ))}
+        </div>
+      )}
       <div className={styles.pieces} aria-hidden="true">
+        <Gaze state={state} frozen={marks.frozen} flipped={flipped} />
+        {shown.captured && (
+          <div
+            key={`${shown.captured.piece.id} ${state.ply}`} className={`${styles.piece} ${styles.taken}`}
+            style={{ transform: place(shown.captured.square, flipped) }}
+          >
+            <PieceIcon occupant={shown.captured.piece} />
+          </div>
+        )}
         {pieces.map(({ occupant, square }) => {
           const { column, row } = toScreen(square, flipped);
           const offset = drag?.from === square ? drag : null;
@@ -218,21 +246,25 @@ export function Board(props: BoardProps) {
           const disabled = marks.disabled?.square === square ? marks.disabled.movesLeft : null;
           const classes = [styles.piece];
           if (offset) classes.push(styles.dragging);
-          if (frozen) classes.push(styles.frozen);
-          if (disabled) classes.push(styles.disabled);
-          if (occupant === 'sentinel' && !state.sentinelActive) classes.push(styles.asleep);
+          if (selected === square) classes.push(styles.picked);
           return (
             <div
               key={keyOf(occupant)}
               className={classes.join(' ')}
               title={occupantName(occupant)}
+              data-figure={keyOf(occupant)}
               style={{
                 transform: `translate(calc(${column * 100}% + ${offset?.x ?? 0}px), calc(${row * 100}% + ${offset?.y ?? 0}px))`,
               }}
             >
-              <PieceIcon occupant={occupant} />
-              {frozen && <FrozenBadge />}
-              {disabled && <span className={styles.lock}>{disabled}</span>}
+              <div data-upright className={styles.figure}>
+                <PieceIcon
+                  occupant={occupant} frozen={frozen} fallen={disabled !== null || isLostKing(occupant, state)}
+                  asleep={!state.sentinelActive}
+                />
+                {frozen && <FrozenBadge />}
+                {disabled && <span className={styles.lock}>{disabled}</span>}
+              </div>
             </div>
           );
         })}
@@ -245,6 +277,34 @@ export function Board(props: BoardProps) {
         />
       )}
     </div>
+  );
+}
+
+/** The king of the player who lost, however the game was lost. */
+const isLostKing = (occupant: Occupant, { outcome }: GameState): boolean =>
+  isPiece(occupant) && occupant.type === 'king' && Boolean(outcome?.winner) && occupant.owner !== outcome?.winner;
+
+function place(square: Square, flipped: boolean): string {
+  const { column, row } = toScreen(square, flipped);
+  return `translate(${column * 100}%, ${row * 100}%)`;
+}
+
+/** Lines from the Sentinel to the pieces it freezes. */
+function Gaze({ state, frozen, flipped }: {
+  readonly state: GameState; readonly frozen: ReadonlySet<Square>; readonly flipped: boolean;
+}) {
+  const from = sentinelSquare(state.board);
+  if (from === null || frozen.size === 0) return null;
+  const a = toScreen(from, flipped);
+  return (
+    <svg viewBox="0 0 8 8" className={styles.gaze}>
+      {[...frozen].map((square) => {
+        const b = toScreen(square, flipped);
+        return (
+          <line key={`${from} ${square} ${state.ply}`} x1={a.column + 0.5} y1={a.row + 0.5} x2={b.column + 0.5} y2={b.row + 0.5} />
+        );
+      })}
+    </svg>
   );
 }
 

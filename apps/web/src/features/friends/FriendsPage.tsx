@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { Loading, Problem, Retry } from '../../app/States.tsx';
 import controls from '../../styles/controls.module.css';
 import { AccountForm, Field } from '../account/AccountForm.tsx';
 import { AccountProblem, NeedsAccount } from '../account/AccountProblem.tsx';
@@ -49,13 +50,8 @@ function SignedIn() {
   }, []);
   if (!list) {
     return failed
-      ? (
-        <div role="alert">
-          <p>Your friends could not be loaded.</p>
-          <button type="button" className={controls.primary} onClick={() => void refreshFriends()}>Try again</button>
-        </div>
-      )
-      : <p role="status">Loading your friends…</p>;
+      ? <Problem text="Your friends could not be loaded."><Retry onClick={() => void refreshFriends()} /></Problem>
+      : <Loading>Loading your friends…</Loading>;
   }
   const { friends, received, sent } = list;
   return (
@@ -106,7 +102,7 @@ function Received({ request: { id, player } }: { readonly request: FriendRequest
           Decline
         </button>
       </span>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className={controls.note}>{error}</p>}
     </li>
   );
 }
@@ -122,7 +118,7 @@ function Sent({ request: { id, player } }: { readonly request: FriendRequest }) 
       >
         Cancel
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className={controls.note}>{error}</p>}
     </li>
   );
 }
@@ -187,7 +183,7 @@ function FriendRow({ friend, lobby }: { readonly friend: Friend; readonly lobby:
         </span>
       )}
       {invited && <p role="status" className={online.small}>Waiting for {username} to accept. The invitation stays open for 10 minutes.</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className={controls.note}>{error}</p>}
     </li>
   );
 }
@@ -236,7 +232,7 @@ function Found({ player, list }: { readonly player: FoundPlayer; readonly list: 
           {received ? 'Accept request' : 'Add friend'}
         </button>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className={controls.note}>{error}</p>}
     </li>
   );
 }

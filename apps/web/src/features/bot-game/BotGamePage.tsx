@@ -6,6 +6,8 @@ import { secureRandom } from '@chess-ish/engine/secure';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { GameView } from '../../game/GameView.tsx';
+import { figure } from '../../game/board/figure.ts';
+import { PieceIcon } from '../../game/board/PieceIcon.tsx';
 import type { GameSession } from '../../game/session.ts';
 import controls from '../../styles/controls.module.css';
 import { useAccount } from '../account/accountStore.ts';
@@ -22,6 +24,7 @@ const LEVEL_TEXT: Readonly<Record<Level, { readonly name: string; readonly about
   hard: { name: 'Hard', about: 'Looks several moves ahead and punishes mistakes.' },
   expert: { name: 'Expert', about: 'Thinks longest and looks furthest ahead.' },
 };
+const LEVEL_FIGURE = { easy: 'pawn', medium: 'knight', hard: 'rook', expert: 'queen' } as const;
 const SIDES = { A: 'White', B: 'Black', random: 'Random' } as const;
 type Side = keyof typeof SIDES;
 
@@ -56,6 +59,7 @@ function Setup() {
         {LEVELS.map((value) => (
           <label key={value} className={styles.choice}>
             <input type="radio" name="level" checked={level === value} onChange={() => setLevel(value)} />
+            <span className={styles.figure}><PieceIcon occupant={figure(LEVEL_FIGURE[value])} /></span>
             <span><strong>{LEVEL_TEXT[value].name}</strong><br />{LEVEL_TEXT[value].about}</span>
           </label>
         ))}

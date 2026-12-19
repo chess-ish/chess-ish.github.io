@@ -1,15 +1,15 @@
 .page { max-width: 40rem; margin: var(--space-6) auto; display: grid; gap: var(--space-8); }
 .section { display: grid; gap: var(--space-3); }
-.rate strong { font: 700 2.5rem/1 var(--font-display); margin-right: var(--space-1); }
-.bar { display: flex; gap: 2px; height: 1rem; border-radius: var(--radius); overflow: hidden; background: var(--line); }
+.rate strong { font: 400 3.5rem/1 var(--font-display); margin-right: var(--space-1); }
+.bar { display: flex; gap: 2px; height: 1.5rem; border-radius: var(--radius); overflow: hidden; background: var(--line); }
 .bar > span { flex: 0 1 0; }
 .bar .win { background: var(--sentinel); }
-.bar .draw { background: var(--board-dark); }
-.bar .loss { background: var(--piece-black); }
+.bar .draw { background: #d9a878; }
+.bar .loss { background: #0a1715; }
 .legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); font-variant-numeric: tabular-nums; }
-.legend li::before { content: ''; display: inline-block; width: 0.75rem; height: 0.75rem; margin-right: var(--space-2); border-radius: 2px; background: var(--piece-black); }
+.legend li::before { content: ''; display: inline-block; width: 0.75rem; height: 0.75rem; margin-right: var(--space-2); border-radius: 2px; background: #0a1715; box-shadow: 0 0 0 1px var(--line); }
 .legend .win::before { background: var(--sentinel); }
-.legend .draw::before { background: var(--board-dark); }
+.legend .draw::before { background: #d9a878; }
 .table { width: 100%; border-collapse: collapse; font-size: 0.925rem; font-variant-numeric: tabular-nums; }
 .table th, .table td { padding: var(--space-2) var(--space-1); border-bottom: 1px solid var(--line); text-align: right; vertical-align: bottom; }
 .table th:first-child { padding-left: 0; text-align: left; }
@@ -18,9 +18,7 @@
 .facts dt { color: var(--ink-soft); }
 .facts dd { font-variant-numeric: tabular-nums; }
 .games { display: grid; gap: var(--space-2); }
-.game { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--line); border-left: 4px solid var(--piece-black); border-radius: var(--radius); background: var(--surface); }
-.game[data-result="win"] { border-left-color: var(--sentinel); }
-.game[data-result="draw"] { border-left-color: var(--board-dark); }
+.game { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--surface); }
 .game > span { min-width: 0; overflow-wrap: anywhere; }
 .delta { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .player { display: grid; gap: var(--space-2); font-variant-numeric: tabular-nums; }

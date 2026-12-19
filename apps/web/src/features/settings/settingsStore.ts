@@ -6,6 +6,9 @@ export interface Settings {
   readonly followPieces: boolean;
   readonly showCoordinates: boolean;
   readonly showLegalMoves: boolean;
+  readonly sound: boolean;
+  /** From 0 to 1. */
+  readonly volume: number;
 }
 
 interface SettingsStore extends Settings {
@@ -18,6 +21,8 @@ export const useSettings = create<SettingsStore>()(
       followPieces: false,
       showCoordinates: true,
       showLegalMoves: true,
+      sound: true,
+      volume: 0.6,
       set: (change) => set(change),
     }),
     { name: 'chess-ish.settings', version: 1 },

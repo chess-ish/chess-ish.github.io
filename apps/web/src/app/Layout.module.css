@@ -3,13 +3,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2);
   padding: var(--space-2) max(var(--space-4), env(safe-area-inset-left));
-  border-bottom: 1px solid var(--line);
+  background: var(--page-deep);
 }
-.brand { font: 700 1.35rem/1 var(--font-display); color: var(--ink); text-decoration: none; padding: var(--space-3) 0; white-space: nowrap; }
+.brand { display: flex; align-items: center; gap: var(--space-2); font: 400 1.35rem/1 var(--font-display); color: var(--ink); text-decoration: none; padding: var(--space-3) 0; white-space: nowrap; }
 .header nav { display: flex; min-width: 0; }
 .link { flex: none; display: inline-block; padding: 0.65rem var(--space-2); color: var(--ink-soft); text-decoration: none; }
 /* Names can be long, so only they give way on narrow screens. */
 .account { composes: link; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .link:hover, .link[aria-current="page"] { color: var(--ink); text-decoration: underline; text-underline-offset: 0.3em; }
 .main { flex: 1; width: 100%; max-width: 76rem; margin: 0 auto; padding: var(--space-4); }
+.logo { width: 1.9rem; height: 1.9rem; transition: rotate 500ms cubic-bezier(0.6, 0, 0.3, 1); }
+.brand:hover .logo { rotate: 180deg; }
+@media (prefers-reduced-motion: reduce) { .logo { transition: none; } }
+@media (max-width: 26rem) { .logo { display: none; } }

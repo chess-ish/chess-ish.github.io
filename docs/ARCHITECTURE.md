@@ -228,16 +228,36 @@ A finished game first goes into a waiting list in the browser, so a lost connect
 | `report_online`, `report_offline` | signed-in player | 7 |
 | `get_profile`, `get_history` | signed-in player | 8 |
 
-## 8. Interface direction
+## 8. Interface
 
-- Classic brown and cream board; the interface uses warm neutrals so the board stays the focus.
+**Look:** a games table. Deep green cloth, a brown and cream board as the brightest thing on it, ivory for the main action, and the Sentinel's blue-green for links and focus. There is one theme. All colours are variables in `apps/web/src/styles/global.css`.
+
+**Type:** Young Serif for headings, Hanken Grotesk for text. Both use the SIL Open Font License and are served with the app, so no font service learns about visitors.
+
+**Figures:** `game/board/figures.ts` holds the outlines, drawn for this project. The turned pieces are computed from half a profile and share one foot. The Sentinel stands on the same foot and has a diamond head with an eye, which is closed while it sleeps.
+
+**Rules for every screen**
+
 - On wide screens the board sits beside a panel with players, clocks, status and history. On phones the board takes the full width with the panel below.
 - The player always sees countdowns: moves until rotation, moves until a disable, and turns left on a disabled piece.
 - Frozen, disabled and check states differ in shape or icon as well as colour.
 - Trying to move a blocked piece explains why.
-- Every square is reachable by keyboard, moves are announced to screen readers, and reduced-motion settings are respected.
+- Every square is reachable by keyboard, and moves are announced to screen readers.
 
-Full visual identity, figurines and sound belong to Phase 9.
+**States on the board**
+
+| State | Shown as |
+|---|---|
+| Frozen | Ice, cold colours, a snowflake, and a dotted line from the Sentinel |
+| Disabled | The piece lies on its side, with the number of moves left |
+| Check | Red glow under the king |
+| Lost | The king of the player who lost falls over |
+
+**The turn:** the page shows the new position at once. `turnBoard.ts` then animates from its upside-down image, which is the old position, so the state of the game never waits for an animation. `change.ts` compares two positions and decides whether a turn is animated. Clicks are ignored until the board has stopped. With "Keep my pieces at the bottom" the view turns along, so pieces only change colour.
+
+**Sound:** `game/sound.ts` computes all sounds with Web Audio. `cuesFor` chooses them from the events of a move.
+
+**Less motion:** all animation stops for people who ask their system for it. Nothing is said by motion or sound alone.
 
 ## 9. Sources
 

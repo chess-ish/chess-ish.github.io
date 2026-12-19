@@ -4,33 +4,35 @@
   gap: var(--space-2);
   min-height: 2.5rem;
   padding: var(--space-1) var(--space-3);
-  border-left: 4px solid transparent;
+  border-radius: var(--radius);
+  transition: background-color 200ms;
 }
-.toMove { border-left-color: var(--accent); background: var(--surface); }
-.swatch { width: 1rem; height: 1rem; flex: none; border: 1.5px solid var(--piece-white-line); border-radius: 50%; }
+.toMove { background: var(--raised); }
+.swatch { width: 1rem; height: 1rem; flex: none; box-shadow: 0 0 0 2px var(--line); border-radius: 50%; }
 .white { background: var(--piece-white); }
 .black { background: var(--piece-black); }
 .name { max-width: calc(100% - 1.5rem); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Wraps when it does not fit beside the clock, as on phones with many captured pieces. */
-.info { display: flex; flex: 1; flex-wrap: wrap; align-items: center; column-gap: var(--space-2); min-width: 0; }
+.who { display: flex; flex: 1; flex-wrap: wrap; align-items: center; column-gap: var(--space-2); min-width: 0; }
 .note { color: var(--ink-soft); font-size: 0.875rem; white-space: nowrap; }
-.clock { flex: none; min-width: 4.25rem; padding: 0.1rem var(--space-2); border-radius: 4px; background: var(--line); font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
-.running { background: var(--ink); color: var(--surface); }
-.low { background: var(--check); color: #fff; }
+.clock { flex: none; min-width: 4.25rem; padding: 0.1rem var(--space-2); border-radius: 0.4rem; background: var(--page-deep); font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
+.running { background: var(--accent); color: var(--on-accent); }
+.low { background: #c8371f; color: #fff; }
 .color { color: var(--ink-soft); font-size: 0.875rem; white-space: nowrap; }
 .taken { display: flex; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; padding-left: 0.5rem; }
 .taken > span { width: 1.2rem; height: 1.2rem; margin-left: -0.4rem; }
 
 .status { display: grid; gap: var(--space-3); }
 .live { display: grid; gap: var(--space-2); }
-.headline { font: 700 1.25rem/1.25 var(--font-display); }
-.inCheck { color: var(--check); }
-.notice { padding: var(--space-2) var(--space-3); border-left: 4px solid var(--line); background: var(--surface); font-size: 0.925rem; }
-.rotation { border-color: var(--accent); }
-.sentinel { border-color: var(--sentinel); }
-.disabled { border-color: var(--disabled); }
-.info { border-color: var(--line); }
-.refused { border-color: var(--check); }
+.headline { font: 400 1.5rem/1.25 var(--font-display); }
+.ended { color: var(--accent); font-size: 1.85rem; }
+.inCheck { color: var(--alert); }
+.notice { composes: note from '../../styles/controls.module.css'; padding: var(--space-2) var(--space-3); font-size: 0.975rem; animation: arrive 260ms ease-out; }
+.info { --tone: var(--ink-soft); }
+.rotation { --tone: #e2b182; }
+.sentinel { --tone: var(--sentinel); }
+.disabled { --tone: var(--disabled-ink); }
+.refused { --tone: var(--alert); }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-4); font-size: 0.925rem; }
 .facts dt { color: var(--ink-soft); }
 .facts dd { font-variant-numeric: tabular-nums; }
@@ -40,7 +42,9 @@
 .history th, .history td { padding: var(--space-1) var(--space-3); text-align: left; }
 .history thead th { position: sticky; top: 0; background: var(--surface); border-bottom: 1px solid var(--line); }
 .history th[scope="row"] { width: 1%; color: var(--ink-soft); font-weight: 400; }
-.history tbody tr:nth-child(even) { background: var(--page); }
+.history tbody tr:nth-child(even) { background: rgb(0 0 0 / 14%); }
 .empty { padding: var(--space-3); color: var(--ink-soft); }
-.tag { margin-left: var(--space-2); padding: 0 0.35em; border: 1px solid var(--accent); border-radius: 3px; color: var(--accent-strong); font-size: 0.75rem; }
-.tagDisabled { border-color: var(--disabled); color: var(--disabled); }
+.tag { margin-left: var(--space-2); padding: 0.05em 0.45em; border-radius: 1em; background: #5d4630; color: #ffe2c2; font-size: 0.8rem; }
+.tagDisabled { background: #54325f; color: #f5d7ff; }
+@keyframes arrive { from { translate: 0 -0.4rem; } }
+@media (prefers-reduced-motion: reduce) { .notice { animation: none; } }

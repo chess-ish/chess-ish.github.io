@@ -1,26 +1,27 @@
 :root {
-  --page: #f1ede6;
-  --surface: #fbf9f5;
-  --line: #d9d1c4;
-  --ink: #2c2420;
-  --ink-soft: #6b5d53;
-  --accent: #7a5238;
-  --accent-strong: #5f3e29;
-  --on-accent: #fffaf2;
+  color-scheme: dark;
+  /* A games table: deep green cloth, a wooden board, ivory for whatever can be done. */
+  --page: #16332e;
+  --page-deep: #0f2622;
+  --surface: #20443d;
+  --raised: #2b564d;
+  --line: #3f6f64;
+  --ink: #f7eedc;
+  --ink-soft: #bcd0c6;
+  --accent: #f3e2bf;
+  --accent-edge: #b5935f;
+  --on-accent: #2b1b10;
+  --link: #93e0d3;
+  --alert: #ffab94;
 
-  --board-light: #efdfc2;
-  --board-dark: #a97c56;
-  --piece-white: #fffdf8;
-  --piece-white-line: #54463c;
-  --piece-black: #3d3531;
-  --piece-black-line: #171311;
-  --sentinel: #2f8f8b;
-  --sentinel-line: #124b49;
-  --selected: #e8c34a;
-  --last-move: rgb(232 195 74 / 42%);
+  --board-light: #efdcbc;
+  --board-dark: #a97450;
+  --piece-white: #fffaf0;
+  --piece-black: #3a302c;
+  --sentinel: #55c2b6;
   --frozen: #2d86b8;
-  --disabled: #7b3f8c;
-  --check: #c0392b;
+  --disabled: #8b489f;
+  --disabled-ink: #e3b4ef;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -28,28 +29,31 @@
   --space-4: 1rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
-  --radius: 0.5rem;
-  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --glide: 450ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  --radius: 0.6rem;
+  --frame: 0.6rem;
+  --font-display: "Young Serif", Georgia, serif;
+  --font-body: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --glide: 320ms cubic-bezier(0.3, 0.7, 0.2, 1);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: var(--page);
+  background: radial-gradient(110% 70rem at 50% -10rem, #21483f, var(--page) 70%) var(--page);
   color: var(--ink);
-  font: 1rem/1.5 var(--font-body);
+  font: 1.0625rem/1.5 var(--font-body);
   -webkit-text-size-adjust: 100%;
 }
 
 h1, h2, h3, p, ol, ul, dl, dd { margin: 0; }
 ol, ul { padding: 0; list-style: none; }
-h1, h2 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; }
-a { color: var(--accent-strong); }
+h1, h2 { font-family: var(--font-display); font-weight: 400; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(1.9rem, 5vw, 2.5rem); }
+h2 { font-size: 1.4rem; }
+a { color: var(--link); text-underline-offset: 0.2em; }
 button { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--sentinel); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 
 .visually-hidden {
   position: absolute;
@@ -63,3 +67,14 @@ button { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   :root { --glide: 0ms; }
 }
+
+::selection { background: var(--accent); color: var(--on-accent); }
+
+/* New pages settle in, except where motion is not wanted. They are never hidden, in case the animation starts late. */
+@media (prefers-reduced-motion: no-preference) {
+  main > * { animation: arrive 260ms ease-out; }
+  @keyframes arrive { from { translate: 0 0.6rem; } }
+}
+
+input[type="radio"] { appearance: none; flex: none; width: 1.25rem; height: 1.25rem; margin: 0; border-radius: 50%; background: var(--page-deep); box-shadow: inset 0 0 0 1.5px #7fa99d; }
+input[type="radio"]:checked { background: var(--on-accent); box-shadow: inset 0 0 0 0.35rem var(--accent); }
