@@ -16,7 +16,7 @@
 | 9. Graphics and visual polish | Approved 2026-12-20 |
 | 10. Testing and quality assurance | Approved 2026-12-20 |
 | 11. Deployment | Approved 2026-12-20 |
-| Exchange of armies (after Phase 11) | Published 2026-12-20 with the owner's approval. Live check with accounts still to be run by the owner |
+| Exchange of armies (after Phase 11) | Published 2026-12-20 with the owner's approval. Live check with accounts passed |
 
 ---
 
@@ -693,7 +693,15 @@ Approved by the owner ("Yes, publish it").
 - Pushed to `main`. In the first pipeline run the backend job could not start its own database because Docker on GitHub's machine failed to set up networking, before any test ran. Rerunning that job passed: unit 290, backend 95, browsers 27, and the site was published.
 - **Live site, five browser profiles:** 23 of 23, including the one-device game whose promotion comes after an exchange of sides.
 
+- **Live check with accounts:** passed, run and reported by the owner on 2026-12-20.
+
 ### Remaining work
 
-The live check with accounts (`node scripts/setup-hosted.mjs live`) needs the secret key, so the owner runs it.
+None.
+
+---
+
+## Google Search Console verification (2026-12-20)
+
+The owner added `google94cc07ae9a379b91.html` in `apps/web/`, where the live site answered 404: Vite publishes only the built pages and the contents of `apps/web/public/`. The file was moved to `apps/web/public/`, so the build copies it to the root of the site.
 
