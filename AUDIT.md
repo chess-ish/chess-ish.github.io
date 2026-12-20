@@ -16,7 +16,7 @@
 | 9. Graphics and visual polish | Approved 2026-12-20 |
 | 10. Testing and quality assurance | Approved 2026-12-20 |
 | 11. Deployment | Approved 2026-12-20 |
-| Exchange of armies (after Phase 11) | Built and tested locally. Not yet published: needs approval for the hosted migration, the function deployment and the push |
+| Exchange of armies (after Phase 11) | Published 2026-12-20 with the owner's approval. Live check with accounts still to be run by the owner |
 
 ---
 
@@ -683,9 +683,17 @@ All run locally after rebuilding the database from all seven migrations.
 
 - **The bot's evaluation is short-sighted about the exchange.** It values the armies for whoever commands them now and only corrects this on the move just before an exchange. It does not weigh that material returns after another five moves. Expert, which searches deeper, sees some of this.
 - Games stored before this change cannot be replayed under the new rules. The hosted database held no games, no bot games and no players, so nothing is lost there. In the browser, unfinished local and bot games and unsent bot results saved before the change are ignored (their storage keys moved to version 2).
-- The hosted project and the live site still run the old rule until the migration, the two functions and the push are approved.
+
+### Publication
+
+Approved by the owner ("Yes, publish it").
+
+- Migration `20261221000000_exchange_of_sides.sql` applied to the hosted database, the only one missing there. A read-only query confirmed the new starting key and statistics function.
+- `game` and `bot-game` deployed.
+- Pushed to `main`. In the first pipeline run the backend job could not start its own database because Docker on GitHub's machine failed to set up networking, before any test ran. Rerunning that job passed: unit 290, backend 95, browsers 27, and the site was published.
+- **Live site, five browser profiles:** 23 of 23, including the one-device game whose promotion comes after an exchange of sides.
 
 ### Remaining work
 
-With the owner's approval: apply the migration to the hosted database, deploy `game` and `bot-game`, push to `main` so the pipeline publishes the site, then repeat the live check.
+The live check with accounts (`node scripts/setup-hosted.mjs live`) needs the secret key, so the owner runs it.
 
