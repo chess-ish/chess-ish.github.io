@@ -66,7 +66,7 @@ test('two temporary accounts: register, log in, befriend, play, statistics, bot'
     const { a } = await read();
     const seats = a === first!.id ? { A: one, B: two } : { A: two, B: one };
     const delays: number[] = [];
-    // Past the first rotations and the first disabled piece.
+    // Past the first exchanges of sides and the first disabled piece.
     for (let i = 1; i <= MOVES; i++) {
       const before = (await read()).state;
       if (before.outcome) break;

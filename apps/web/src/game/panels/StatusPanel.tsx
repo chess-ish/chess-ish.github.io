@@ -32,7 +32,7 @@ export function StatusPanel({ session, message }: StatusPanelProps) {
       <dl className={styles.facts}>
         {!state.outcome && !session.aborted && (
           <>
-            <dt>Board turns</dt>
+            <dt>Sides swap</dt>
             <dd>{moves(next.rotation)}</dd>
             <dt>Random disable</dt>
             <dd>{moves(next.disable)}, {names[next.disableSeat]}</dd>

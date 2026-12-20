@@ -8,9 +8,6 @@ export const squareAt = (file: number, rank: number): Square => rank * 8 + file;
 export const isSquare = (value: unknown): value is Square =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) < 64;
 
-/** Where a square lands when the board turns by 180 degrees. */
-export const rotateSquare = (square: Square): Square => 63 - square;
-
 export function squareName(square: Square): string {
   return 'abcdefgh'.charAt(fileOf(square)) + (rankOf(square) + 1);
 }

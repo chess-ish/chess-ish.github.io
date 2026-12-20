@@ -14,7 +14,7 @@ interface Cue {
   readonly after: number;
 }
 
-/** What a move sounds like. The board turns before a piece can be disabled. */
+/** What a move sounds like. The sides are exchanged before a piece can be disabled. */
 export function cuesFor(events: readonly GameEvent[]): readonly Cue[] {
   const has = (type: GameEvent['type']): boolean => events.some((e) => e.type === type);
   const cues: Cue[] = [{ sound: has('captured') ? 'capture' : 'move', after: 0 }];

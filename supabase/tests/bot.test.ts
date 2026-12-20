@@ -1,5 +1,5 @@
-import { applyMove, createGame, legalMoves, parseSquare, recordMove, resign } from '@chess-ish/engine';
-import type { GameRecord, GameState, RecordedMove, Seat } from '@chess-ish/engine';
+import { applyMove, createGame, findPiece, legalMoves, parseSquare, recordMove, resign } from '@chess-ish/engine';
+import type { GameRecord, GameState, Piece, RecordedMove, Seat } from '@chess-ish/engine';
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { admin, newPlayer, publicKey, url } from './local.ts';
@@ -45,8 +45,10 @@ function randomGame(plies: number, seat: Seat) {
     const own = state.turn === seat;
     for (const e of result.events) {
       if (e.type === 'moved' && e.piece === 'sentinel' && own) expected.sentinel_moves++;
-      if (e.type === 'freezeChanged' && own) expected.pieces_frozen += e.frozen.filter((id) => id[0] !== seat).length;
-      if (e.type === 'disabled' && e.pieceId[0] === seat) expected.pieces_disabled++;
+      // Owners change at each exchange of sides, so read them from the board.
+      const owner = (s: GameState, id: string) => (s.board[findPiece(s.board, id)!] as Piece).owner;
+      if (e.type === 'freezeChanged' && own) expected.pieces_frozen += e.frozen.filter((id) => owner(state, id) !== seat).length;
+      if (e.type === 'disabled' && owner(result.state, e.pieceId) === seat) expected.pieces_disabled++;
     }
     moves.push(recordMove(move, result.events));
     state = result.state;

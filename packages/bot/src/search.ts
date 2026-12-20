@@ -42,7 +42,8 @@ export class Search {
   nodes = 0;
   private readonly p: Position;
   private readonly limits: Limits;
-  private readonly seat: number;
+  /** The move count at the root: the searching player moves when it has the same parity. */
+  private readonly rootPly: number;
   private readonly judge: (p: Position) => number;
   // Positions already examined, in a table with a power of two entries.
   private readonly mask: number;
@@ -58,7 +59,7 @@ export class Search {
   constructor(position: Position, limits: Limits, simple = false) {
     this.p = position;
     this.limits = limits;
-    this.seat = position.turn;
+    this.rootPly = position.ply;
     this.judge = simple ? evaluateSimply : evaluate;
     const size = 2 ** Math.ceil(Math.log2(limits.nodes));
     this.mask = size - 1;
@@ -113,9 +114,19 @@ export class Search {
     return scoreAll ? done.toSorted((a, b) => b.score - a.score) : this.partial!;
   }
 
-  /** A draw, for the seat to move. */
+  /** A draw, for the player to move. */
   private draw(): number {
-    return this.p.turn === this.seat ? -this.limits.contempt : this.limits.contempt;
+    return (this.p.ply - this.rootPly) % 2 === 0 ? -this.limits.contempt : this.limits.contempt;
+  }
+
+  /**
+   * The judgement of a quiet position, for the player to move. Just before an
+   * exchange of sides, the army on move now goes to the opponent after this
+   * move, so its strength counts against the player.
+   */
+  private judgeHere(): number {
+    const score = this.judge(this.p);
+    return this.p.beforeSwap() ? -score : score;
   }
 
   private count(): void {
@@ -138,7 +149,8 @@ export class Search {
 
   private expectedDisable(ply: number): number {
     const { p } = this;
-    const target = Math.floor(p.ply / DISABLE_INTERVAL) % 2 === 1 ? 0 : 1; // as disableTarget()
+    const seat = Math.floor(p.ply / DISABLE_INTERVAL) % 2 === 1 ? 0 : 1; // as disableTarget()
+    const target = seat ^ p.swapped; // the colour that seat plays now
     const usual = this.quiesce(-INFINITE, INFINITE, ply);
     if (Math.abs(usual) > MATE_FOUND) return 0;
     let sum = 0;
@@ -178,11 +190,11 @@ export class Search {
     }
 
     if (!exactWindow && !inCheck && Math.abs(beta) < MATE_FOUND) {
-      const guess = this.judge(p);
+      const guess = this.judgeHere();
       // Far ahead with little left to examine: assume it stays that way.
       if (depth <= 3 && guess - 110 * depth >= beta) return guess;
       // If even passing the turn keeps the advantage, a real move will too.
-      if (mayPass && depth >= 3 && guess >= beta && p.phase > 2) {
+      if (mayPass && depth >= 3 && guess >= beta && p.phase > 2 && !p.beforeSwap()) {
         p.pass();
         const score = -this.search(depth - 3 - (depth > 6 ? 1 : 0), -beta, -beta + 1, ply + 1, false);
         p.unmake();
@@ -239,7 +251,7 @@ export class Search {
     const inCheck = p.inCheck();
     let best = -INFINITE;
     if (!inCheck || ply >= MAX_PLY) {
-      best = this.judge(p);
+      best = this.judgeHere();
       if (best >= beta || ply >= MAX_PLY) return best;
       if (best > alpha) alpha = best;
     }

@@ -52,9 +52,20 @@ describe('pages', () => {
   });
   it('settings change and are saved', async () => {
     const user = open('/settings');
-    await user.click(screen.getByRole('checkbox', { name: 'Keep my pieces at the bottom' }));
     expect(useSettings.getState().followPieces).toBe(true);
-    expect(localStorage.getItem('chess-ish.settings')).toContain('"followPieces":true');
+    await user.click(screen.getByRole('checkbox', { name: 'Keep my pieces at the bottom' }));
+    expect(useSettings.getState().followPieces).toBe(false);
+    expect(localStorage.getItem('chess-ish.settings')).toContain('"followPieces":false');
+  });
+  it('keep pieces at the bottom for everyone who saved settings before the exchange of armies', async () => {
+    const saved = (version: number) => JSON.stringify({ state: { followPieces: false, sound: false }, version });
+    localStorage.setItem('chess-ish.settings', saved(1));
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState()).toMatchObject({ followPieces: true, sound: false });
+    // A choice made since then is kept.
+    localStorage.setItem('chess-ish.settings', saved(2));
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState()).toMatchObject({ followPieces: false, sound: false });
   });
 });
 
@@ -68,12 +79,19 @@ describe('playing', () => {
     await user.click(screen.getByRole('button', { name: 'New game' }));
     expect(screen.getByText('No moves yet.')).toBeTruthy();
   });
-  it('rotation exchanges sides and says so', async () => {
+  it('exchanges sides after the fifth move and says so', async () => {
     const user = open('/play/local');
     await play(user, 'g1f3 g8f6 b1c3 b8c6 a2a3');
-    expect(screen.getByText(/The board has turned/).textContent).toContain('Player 2 now plays White');
-    expect(square('d1').getAttribute('aria-label')).toBe('d1, white king');
+    expect(screen.getByText(/The players exchanged sides/).textContent).toContain('Player 2 now commands White');
+    expect(square('e1').getAttribute('aria-label')).toBe('e1, white king');
     expect(screen.getByText('Player 2 to move (white)')).toBeTruthy();
+  });
+  it('refuses a check just before an exchange', async () => {
+    const user = open('/play/local');
+    await play(user, 'e2e4 d7d6 a2a3 a7a6');
+    await user.click(square('f1'));
+    await user.click(square('b5'));
+    expect(screen.getByText(/No check on the move before the sides are exchanged/)).toBeTruthy();
   });
   it('the view follows the player if the setting is on', async () => {
     useSettings.setState({ followPieces: true });
@@ -88,7 +106,7 @@ describe('playing', () => {
   });
   it('a disabled piece is announced, marked and refused', async () => {
     const user = open('/play/local');
-    await play(user, 'g1f3 g8f6 b1c3 b8c6 a2a3 a2a3 a7a6 b2b3 b7b6 h2h3');
+    await play(user, 'g1f3 g8f6 b1c3 b8c6 a2a3 d2d3 d7d6 e2e3 e7e6 h2h3');
     expect(screen.getByText(/is disabled for two moves/)).toBeTruthy();
     const piece = screen.getByRole('button', { name: /disabled, 2 moves left/ });
     await user.click(piece);

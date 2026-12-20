@@ -47,7 +47,7 @@ describe('lessons', () => {
     };
     expect(solved('rotation', 1).state.seats.white).toBe('B');
     const { state } = solved('disabling', 1);
-    expect(squareName(findPiece(state.board, state.disabled!.pieceId)!)).toBe('b1');
+    expect(squareName(findPiece(state.board, state.disabled!.pieceId)!)).toBe('c1');
     expect(state).toEqual(step('disabling', 2).start);
     expect(solved('disabling', 2).state.disabled).toBeNull();
     expect(solved('disabling', 2).events.map((e) => e.type)).toContain('released');
@@ -91,13 +91,13 @@ describe('tutorial pages', () => {
     expect(screen.queryByText(/is now disabled/)).toBeNull();
     act(() => { vi.advanceTimersByTime(1000); });
     expect(screen.getByText(/is now disabled/)).toBeTruthy();
-    expect(square('b1').getAttribute('aria-label')).toContain('disabled, 2 moves left');
+    expect(square('c1').getAttribute('aria-label')).toContain('disabled, 2 moves left');
     press('Next');
-    tap('b1');
+    tap('c1');
     expect(screen.getByText(/That piece is disabled for now/)).toBeTruthy();
     tap('f3', 'e5');
     act(() => { vi.advanceTimersByTime(1000); });
-    expect(screen.getByText(/your knight can move again/)).toBeTruthy();
+    expect(screen.getByText(/your bishop can move again/)).toBeTruthy();
   });
 
   it('show demonstrations, also more than once', () => {

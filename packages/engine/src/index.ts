@@ -1,7 +1,7 @@
 export * from './types.ts';
 export type { RandomSource } from './random.ts';
 export {
-  fileOf, rankOf, squareAt, squareName, parseSquare, rotateSquare, opponent, isSquare,
+  fileOf, rankOf, squareAt, squareName, parseSquare, opponent, isSquare,
 } from './geometry.ts';
 export {
   colorOf, findPiece, frozenSquares, isInCheck, isPiece, kingSquare, sentinelSquare,

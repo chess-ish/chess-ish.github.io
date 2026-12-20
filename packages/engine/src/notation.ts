@@ -8,8 +8,7 @@ const LETTER: Readonly<Record<Piece['type'], string>> = {
 };
 
 /**
- * Standard algebraic notation, with S for the Sentinel. Squares are those on the
- * board when the move was made, before any rotation it triggered.
+ * Standard algebraic notation, with S for the Sentinel.
  */
 export function moveNotation(before: GameState, move: Move, after: GameState): string {
   const suffix =

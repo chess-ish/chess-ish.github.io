@@ -1,21 +1,23 @@
-import { oppositeColor, rotateSquare } from './geometry.ts';
+import { opponent } from './geometry.ts';
 import { isPiece } from './position.ts';
 import type { GameState, Occupant, Piece } from './types.ts';
 
-const recolor = (piece: Piece): Piece => ({ ...piece, color: oppositeColor(piece.color) });
-const recolorOccupant = (o: Occupant | null): Occupant | null => (isPiece(o) ? recolor(o) : o);
+const handOver = (piece: Piece): Piece => ({ ...piece, owner: opponent(piece.owner) });
+const handOverOccupant = (o: Occupant | null): Occupant | null => (isPiece(o) ? handOver(o) : o);
 
 /**
- * Turns the position by 180 degrees and exchanges the players' colours, as one
- * complete new state (RULES.md 3.1). Everything that belongs to a seat or a
- * piece (turn, castling rights, disabled piece, clocks) is untouched.
+ * The players exchange sides (RULES.md 3.1): each takes over the other's army,
+ * with its colour, its place on the board and its castling rights. Nothing on
+ * the board moves. En passant lapses, because the army that has just moved
+ * moves again. One complete new state, so nothing ever half agrees.
  */
 export function rotate(state: GameState): GameState {
   return {
     ...state,
-    board: state.board.map(recolorOccupant).reverse(),
+    board: state.board.map(handOverOccupant),
     seats: { white: state.seats.black, black: state.seats.white },
-    enPassant: state.enPassant === null ? null : rotateSquare(state.enPassant),
-    captured: state.captured.map(recolor),
+    castling: { A: state.castling.B, B: state.castling.A },
+    enPassant: null,
+    captured: state.captured.map(handOver),
   };
 }

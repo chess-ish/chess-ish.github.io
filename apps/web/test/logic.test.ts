@@ -76,13 +76,13 @@ describe('local game', () => {
   it('starts with the Sentinel in the centre', () => {
     expect(SENTINEL_START_SQUARES).toContain(game().game!.record.sentinelSquare);
   });
-  it('survives a reload exactly, through a rotation', () => {
+  it('survives a reload exactly, through an exchange of sides', () => {
     playFirstLegal(5);
     const current = game().game!;
     expect(current.state.seats.white).toBe('B');
     expect(loadGame(localStorage)).toEqual(current);
     expect(current.history.map((h) => h.notation)).toEqual(['Nf3', 'Nf6', 'Nc3', 'Nc6', 'a3']);
-    expect(lastMoveSquares(current.history.at(-1))).toEqual([sq('h7'), sq('h6')]);
+    expect(lastMoveSquares(current.history.at(-1))).toEqual([sq('a2'), sq('a3')]);
   });
   it('remembers a resignation', () => {
     playFirstLegal(1);
@@ -92,7 +92,7 @@ describe('local game', () => {
     expect(game().game!.state.outcome?.reason).toBe('resignation');
   });
   it('ignores damaged saves', () => {
-    const key = 'chess-ish.local-game.v1';
+    const key = 'chess-ish.local-game.v2';
     playFirstLegal(2);
     const saved = JSON.parse(localStorage.getItem(key)!);
     for (const bad of [

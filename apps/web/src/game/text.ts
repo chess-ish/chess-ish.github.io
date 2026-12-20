@@ -1,6 +1,6 @@
 import {
   colorOf, DISABLE_INTERVAL, disableTarget, findPiece, isInCheck, isPiece, ROTATION_INTERVAL,
-  rotateSquare, squareName,
+  squareName,
 } from '@chess-ish/engine';
 import type {
   EndReason, GameState, IllegalReason, Occupant, Outcome, Seat, Square,
@@ -22,6 +22,7 @@ const ILLEGAL: Partial<Record<IllegalReason, string>> = {
   'does-not-resolve-check': 'You are in check. That move does not stop it.',
   'exposes-king': 'That move would leave your king in check.',
   'sentinel-gives-check': 'The Sentinel may not move if that uncovers a check.',
+  'check-before-swap': 'No check on the move before the sides are exchanged, unless it is mate: your army would move again and take the king.',
 };
 
 /** Rounded up, so that 0:00 means the time is really over. */
@@ -75,7 +76,7 @@ export function noticesFor(entry: HistoryEntry | undefined, state: GameState, na
       case 'rotated':
         notices.push({
           kind: 'rotation',
-          text: `The board has turned and the players exchanged sides. ${names[event.white]} now plays White, ${names[event.black]} plays Black.`,
+          text: `The players exchanged sides. ${names[event.white]} now commands White, ${names[event.black]} Black. ${names[state.turn]} moves next.`,
         });
         break;
       case 'disabled': {
@@ -101,11 +102,9 @@ export function noticesFor(entry: HistoryEntry | undefined, state: GameState, na
   return notices;
 }
 
-/** The last move's squares as they are on the board now, after any rotation. */
+/** The last move's squares. */
 export function lastMoveSquares(entry: Pick<HistoryEntry, 'move' | 'events'> | undefined): readonly Square[] {
-  if (!entry) return [];
-  const squares = [entry.move.from, entry.move.to];
-  return entry.events.some((e) => e.type === 'rotated') ? squares.map(rotateSquare) : squares;
+  return entry ? [entry.move.from, entry.move.to] : [];
 }
 
 export interface Countdown {
@@ -123,6 +122,10 @@ export function countdowns(ply: number): Countdown {
   };
 }
 
-/** Whether Black's side is at the bottom of the screen (RULES.md 3.4). */
+/**
+ * Whether Black's side is at the bottom of the screen (RULES.md 3.4). Following the
+ * pieces, the player's own army is always at the bottom, so the board turns at each
+ * exchange of sides; otherwise the player who started as White sees White at the bottom.
+ */
 export const isFlipped = (state: GameState, viewer: Seat, followPieces: boolean): boolean =>
   followPieces ? colorOf(state, viewer) === 'black' : viewer === 'B';

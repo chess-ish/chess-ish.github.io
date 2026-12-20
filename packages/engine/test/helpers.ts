@@ -1,7 +1,6 @@
 import { legalMoves } from '../src/moves.ts';
 import { applyMove, createGame, playMove } from '../src/game.ts';
 import { parseSquare, squareName } from '../src/geometry.ts';
-import { rotate } from '../src/rotation.ts';
 export { fromFen } from '../src/fen.ts';
 import type { RandomSource } from '../src/random.ts';
 import type {
@@ -56,15 +55,12 @@ export function play(
 
 export const newGame = (sentinel = 'd4'): GameState => createGame({ sentinelSquare: sq(sentinel) });
 
-/** Counts move sequences. `rotateAt` turns the board after that many moves on the way. */
-export function perft(state: GameState, depth: number, rotateAt = -1): number {
+/** Counts move sequences. */
+export function perft(state: GameState, depth: number): number {
   const moves = legalMoves(state);
   if (depth === 1) return moves.length;
   let nodes = 0;
-  for (const move of moves) {
-    const next = playMove(state, move).state;
-    nodes += perft(rotateAt === 1 ? rotate(next) : next, depth - 1, rotateAt - 1);
-  }
+  for (const move of moves) nodes += perft(playMove(state, move).state, depth - 1);
   return nodes;
 }
 

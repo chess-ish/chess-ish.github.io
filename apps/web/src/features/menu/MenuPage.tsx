@@ -36,7 +36,7 @@ export function MenuPage() {
       <section className={styles.intro}>
         <h1 className={styles.title}>chess-ish</h1>
         <p className={styles.lead}>
-          Chess, except the board turns every five moves, a random piece drops out every ten,
+          Chess, except you swap armies with your opponent every five moves, a random piece drops out every ten,
           and the Sentinel freezes whatever it sees.
         </p>
         <div className={controls.row}>

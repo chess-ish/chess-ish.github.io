@@ -71,8 +71,8 @@ const freezes = (...squares: readonly string[]) => ({ state }: MoveResult): bool
 /** A short real game that two lessons share. The learner starts as White. */
 const opening = after(createGame({ sentinelSquare: parseSquare('d5') }), 'e2e4', 'e7e5', 'g1f3', 'b8c6');
 const turned = after(opening, 'f1c4');
-const beforeDisable = after(turned, 'b1c3', 'e7e6', 'c1f4');
-const disabled = after(beforeDisable, 'd8b8', 'h2h3');
+const beforeDisable = after(turned, 'b1c3', 'd7d6', 'd2d3');
+const disabled = after(beforeDisable, 'g8f6', 'h2h3');
 
 export const LESSONS: readonly Lesson[] = [
   {
@@ -132,26 +132,31 @@ export const LESSONS: readonly Lesson[] = [
     ],
   },
   {
-    id: 'rotation', title: 'The board turns', followPieces: false,
+    id: 'rotation', title: 'Exchanging sides', followPieces: true,
     summary: 'What happens after every fifth move.',
     steps: [
       {
-        text: 'In chess-ish the board turns half way round after every fifth move, counting the moves of both players. Four moves have been played. Make the fifth: move your bishop from f1 to c4, and watch your pieces.',
+        text: 'In chess-ish the players exchange sides after every fifth move, counting the moves of both players. Four moves have been played. Make the fifth: move your bishop from f1 to c4, and watch the board.',
         start: opening,
-        task: { goal: isMove('f1c4'), solution: 'f1c4', hint: 'Move the bishop from f1 to c4.', done: 'Every piece went to the opposite square and changed colour. Your pieces are black now and stand at the top.' },
+        task: { goal: isMove('f1c4'), solution: 'f1c4', hint: 'Move the bishop from f1 to c4.', done: 'Nothing on the board moved, but you and your opponent swapped armies. You now command Black, and the board turned so that your new pieces are at the bottom.' },
       },
       {
-        text: 'You also changed colour, so you still command the same pieces. White always moves first after a turn, and that is your opponent now. Watch their move.',
+        text: 'The players still take turns, so it is your opponent’s move, with the white army that has just moved. White moves twice in a row here. Watch.',
         start: turned,
         demo: ['b1c3'],
       },
       {
-        text: 'Your turn. Your pieces are the black ones at the top, and your pawns now move down the board. Move any of your pieces.',
+        text: 'Your turn, with the black pieces. Move any of them.',
         start: after(turned, 'b1c3'),
-        task: { goal: movesOwnPiece, solution: 'e7e6', hint: 'Choose one of the black pieces.', done: 'Exactly. Five moves later the board turns back again.' },
+        task: { goal: movesOwnPiece, solution: 'd7d6', hint: 'Choose one of the black pieces, now at the bottom.', done: 'Exactly. Five moves later the sides are exchanged again, and you get the white army back.' },
       },
       {
-        text: 'The turn is a mirror image, so it never creates or ends a check and favours nobody. During a game a counter shows when it comes. If you want your own pieces to stay at the bottom, switch that on in the settings.',
+        text: 'One rule comes with it: on the move just before an exchange you may not give check unless it is checkmate, because the same army moves again straight after and could take the king. Try to check the black king with your rook, then make another move.',
+        start: fromFen('4k3/8/8/8/8/8/8/R5K1 w', { ply: 4 }),
+        task: { goal: movesOwnPiece, solution: 'a1a7', hint: 'Any move that does not attack the king, such as the rook from a1 to a7.', done: 'Now the sides are exchanged: the rook belongs to your opponent, and the black king is yours.' },
+      },
+      {
+        text: 'During a game a counter shows when the next exchange comes. Your own pieces stay at the bottom, so the board turns at every exchange. If you would rather keep White at the bottom, switch “Keep my pieces at the bottom” off in the settings.',
         start: turned,
       },
     ],
@@ -161,14 +166,14 @@ export const LESSONS: readonly Lesson[] = [
     summary: 'The random event after every tenth move.',
     steps: [
       {
-        text: 'After every tenth move one random piece is disabled. Eight moves have been played here, and the board shows your pieces at the bottom. Castle by moving your king from d8 to b8, then see what your opponent’s move, the tenth, sets off.',
+        text: 'After every tenth move one random piece is disabled. Eight moves have been played here, and you command Black since the exchange. Move your knight from g8 to f6, then see what your opponent’s move, the tenth, sets off.',
         start: beforeDisable,
-        task: { goal: isMove('d8b8'), solution: 'd8b8', reply: 'h2h3', hint: 'Move the king from d8 to b8.', done: 'The board turned, and one of your pieces is now disabled. The badge on it counts the remaining moves.' },
+        task: { goal: isMove('g8f6'), solution: 'g8f6', reply: 'h2h3', hint: 'Move the knight from g8 to f6.', done: 'The sides were exchanged again, so you have White back, and one of your pieces is now disabled. The badge on it counts the remaining moves.' },
       },
       {
-        text: 'It is your knight on b1. Try to move it: it refuses. Make any other move with your own pieces and wait for the answer.',
+        text: 'It is your bishop on c1. Try to move it: it refuses. Make any other move with your own pieces and wait for the answer.',
         start: disabled,
-        task: { goal: movesOwnPiece, solution: 'd3d4', reply: 'a8b8', hint: 'Move one of your own pieces this time, not the Sentinel.', done: 'Two moves have passed, and your knight can move again. It cost you one turn with that piece.' },
+        task: { goal: movesOwnPiece, solution: 'a2a3', reply: 'h7h6', hint: 'Move one of your own pieces this time, not the Sentinel.', done: 'Two moves have passed, and your bishop can move again. It cost you one turn with that piece.' },
       },
       {
         text: 'The player concerned alternates: you after move 10, your opponent after move 20, and so on. A disabled piece can still be captured. Your opponent’s knight is disabled, so take it.',

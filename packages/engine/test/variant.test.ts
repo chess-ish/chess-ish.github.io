@@ -5,7 +5,7 @@ import {
 } from '../src/game.ts';
 import { explainIllegal, legalMoves } from '../src/moves.ts';
 import { moveNotation } from '../src/notation.ts';
-import { findPiece, frozenSquares, isInCheck } from '../src/position.ts';
+import { colorOf, findPiece, frozenSquares, isInCheck } from '../src/position.ts';
 import { positionKey } from '../src/repetition.ts';
 import { rotate } from '../src/rotation.ts';
 import { squareName } from '../src/geometry.ts';
@@ -27,21 +27,23 @@ describe('setup', () => {
   });
 });
 
-describe('rotation', () => {
-  it('moves every piece, flips colours and exchanges seats after move 5', () => {
+describe('exchange of sides', () => {
+  it('gives each player the other army after move 5, and nothing on the board moves', () => {
     const four = play(newGame('d4'), 'g1f3 g8f6 b1c3 b8c6').state;
     expect(four.seats.white).toBe('A');
     const { state, events } = play(four, 'a2a3');
     expect(types(events)).toEqual(['moved', 'rotated']);
     expect(state.seats).toEqual({ white: 'B', black: 'A' });
+    // The players alternate, so B moves next, now with White: the same army again.
     expect(state.turn).toBe('B');
-    expect(at(state, 'd8')).toMatchObject({ id: 'A-king-e', owner: 'A', color: 'black' });
-    expect(at(state, 'd1')).toMatchObject({ id: 'B-king-e', owner: 'B', color: 'white' });
-    expect(at(state, 'h6')).toMatchObject({ id: 'A-pawn-a', color: 'black' });
-    expect(at(state, 'e5')).toBe('sentinel');
-    expect(state.sentinelActive).toBe(false);
-    // Pawns advance the right way for their new colour.
-    expect(movesFrom(state, 'a2')).toEqual(['a3', 'a4']);
+    expect(colorOf(state, 'B')).toBe('white');
+    expect(at(state, 'e1')).toMatchObject({ id: 'A-king-e', owner: 'B', color: 'white' });
+    expect(at(state, 'e8')).toMatchObject({ id: 'B-king-e', owner: 'A', color: 'black' });
+    expect(at(state, 'a3')).toMatchObject({ id: 'A-pawn-a', owner: 'B', color: 'white' });
+    expect(at(state, 'd4')).toBe('sentinel');
+    expect(state.castling).toEqual({ A: four.castling.B, B: four.castling.A });
+    expect(movesFrom(state, 'a3')).toEqual(['a4']);
+    expect(explainIllegal(state, mv('a7a6'))).toBe('not-your-piece');
   });
   it('happens after moves 5, 10, 15 and 20 only', () => {
     let state = newGame('d4');
@@ -53,46 +55,53 @@ describe('rotation', () => {
     }
     expect(rotatedAt).toEqual([5, 10, 15, 20]);
   });
-  it('keeps en passant available across the rotation', () => {
-    const before = fromFen('4k3/8/8/8/3p4/8/4P3/4K3 w', { ply: 4 });
-    const { state } = play(before, 'e2e4');
+  it('lets en passant lapse, because the same army moves again', () => {
+    const { state } = play(fromFen('4k3/8/8/8/3p4/8/4P3/4K3 w', { ply: 4 }), 'e2e4');
     expect(state.seats.white).toBe('B');
-    // e3 and d4 become d6 and e5; the capture now goes up the board.
-    expect(movesFrom(state, 'e5')).toContain('d6');
-    const after = play(state, 'e5d6').state;
-    expect(after.captured).toMatchObject([{ id: 'Apawn@e2', color: 'black' }]);
-    expect(at(after, 'd5')).toBeNull();
+    expect(state.enPassant).toBeNull();
+    const after = play(state, 'e1d1').state;
+    expect(movesFrom(after, 'd4')).toEqual(['d3']);
   });
-  it('carries a check across, for the same player', () => {
-    const { state, events } = play(fromFen('4k3/8/8/8/8/8/8/R5K1 w', { ply: 4 }), 'a1a8');
-    expect(types(events)).toEqual(['moved', 'rotated', 'check']);
-    expect(state.turn).toBe('B');
-    expect(isInCheck(state, 'B')).toBe(true);
-    expect(isInCheck(state, 'A')).toBe(false);
+  it('forbids check on the move before an exchange', () => {
+    const state = fromFen('4k3/8/8/8/8/8/8/R5K1 w', { ply: 4 });
+    expect(explainIllegal(state, mv('a1a8'))).toBe('check-before-swap');
+    expect(movesFrom(state, 'a1')).toContain('a7');
+    expect(movesFrom(state, 'a1')).not.toContain('a8');
+    expect(() => play(state, 'a1a8')).toThrow(IllegalMoveError);
+    // Also a check uncovered by another piece, and also with the Sentinel awake.
+    const discovered = fromFen('4k3/8/8/8/8/8/4B3/4R1K1 w', { ply: 9 });
+    expect(explainIllegal(discovered, mv('e2d3'))).toBe('check-before-swap');
+    // Any other move may give check.
+    expect(explainIllegal({ ...state, ply: 2 }, mv('a1a8'))).toBeNull();
+    expect(explainIllegal({ ...state, ply: 5 }, mv('a1a8'))).toBeNull();
   });
-  it('is skipped when the move ends the game', () => {
+  it('still allows mate, which ends the game before the exchange', () => {
     const { state, events } = play(fromFen('6k1/5ppp/8/8/8/8/8/R6K w', { ply: 4 }), 'a1a8');
     expect(types(events)).not.toContain('rotated');
     expect(state.outcome).toEqual({ winner: 'A', reason: 'checkmate' });
+  });
+  it('ends in stalemate when the army that moved last cannot move again', () => {
+    const { state, events } = play(fromFen('4k3/p7/8/P7/8/8/5q2/7K w', { ply: 4 }), 'a5a6');
+    expect(types(events)).toEqual(['moved', 'rotated', 'ended']);
+    expect(state.outcome).toEqual({ winner: null, reason: 'stalemate' });
   });
   it('undoes itself when applied twice', () => {
     const { state } = play(newGame('e5'), 'e2e4 d7d5 e4d5 d8d5');
     expect(rotate(rotate(state))).toEqual(state);
   });
-  it('refuses castling rights to the wrong side', () => {
-    // Only the short side is allowed; after rotation that is toward the a-file.
-    const state = rotate(fromFen('4k3/8/8/8/8/8/8/R3K2R w K'));
-    expect(movesFrom(state, 'd8')).toContain('b8');
-    expect(movesFrom(state, 'd8')).not.toContain('f8');
+  it('hands over castling rights with the king', () => {
+    const state = { ...rotate(fromFen('4k3/8/8/8/8/8/8/R3K2R w K')), turn: 'B' as const };
+    expect(movesFrom(state, 'e1')).toContain('g1');
+    expect(movesFrom(state, 'e1')).not.toContain('c1');
+    expect(applyMove(state, mv('e1g1'), first).events[0]).toMatchObject({ seat: 'B', castle: 'short' });
   });
 });
 
 describe('temporary disabling', () => {
   const pieces = '4k3/pp6/8/8/8/8/6PP/4K2R';
-  /** Nine moves played, B to move; A is affected after move 10. */
+  /** Nine moves played, B to move with White since move 5; A is affected after move 10. */
   const before = (fen = pieces, extra: Partial<GameState> = {}): GameState =>
     rotate(fromFen(`${fen} b K`, { ply: 9, ...extra }));
-  // From the rotated board B's pawn a7 is on h2.
   const tenth = 'h2h3';
 
   it('affects a random piece of the starting player after move 10', () => {
@@ -107,11 +116,11 @@ describe('temporary disabling', () => {
     expect(twenty.turn).toBe('A');
     expect(twenty.disabled).toEqual({ pieceId: 'Bpawn@a7', movesLeft: 2 });
     const one = play(twenty, 'g2g3').state;
-    expect(explainIllegal(one, mv('a6a5'))).toBe('disabled');
+    expect(explainIllegal(one, mv('a7a6'))).toBe('disabled');
     expect(explainIllegal(one, mv('b7b6'))).toBeNull();
     const two = play(one, 'b7b6').state;
     expect(two.disabled).toBeNull();
-    expect(explainIllegal(play(two, 'g3g4').state, mv('a6a5'))).toBeNull();
+    expect(explainIllegal(play(two, 'g3g4').state, mv('a7a6'))).toBeNull();
   });
   it('alternates between the players', () => {
     expect([10, 11, 20, 21, 30, 40, 50, 60].map(disableTarget))
@@ -163,7 +172,7 @@ describe('temporary disabling', () => {
     expect(isInCheck(state, 'B')).toBe(true);
   });
   it('is skipped, not broken, when nobody is eligible', () => {
-    const { state, events } = play(before('4k3/pp6/8/8/8/8/8/4K3'), tenth);
+    const { state, events } = play(before('4k3/pp6/8/8/8/8/8/4K3'), 'e1e2');
     expect(types(events)).toEqual(['moved', 'rotated', 'disableSkipped']);
     expect(state.disabled).toBeNull();
     expect(state.outcome).toBeNull();
@@ -248,10 +257,10 @@ describe('the Sentinel: freezing', () => {
     expect(frozen(moved)).toEqual([]);
     expect(second).toContainEqual({ type: 'freezeChanged', frozen: [], thawed: ['Brook@h4'] });
   });
-  it('keeps working after a rotation', () => {
+  it('keeps working after an exchange of sides', () => {
     const { state } = play(newGame('d4'), 'd4d5 a7a6 a2a3 b7b6 b2b3');
-    expect(at(state, 'e4')).toBe('sentinel');
-    expect(frozen(state)).toEqual(['e2', 'e7']);
+    expect(at(state, 'd5')).toBe('sentinel');
+    expect(frozen(state)).toEqual(['d2', 'd7']);
   });
   it('lets a frozen piece be captured', () => {
     const state = fromFen('4k3/8/8/r2S4/8/8/8/R3K3 w');
@@ -318,17 +327,18 @@ describe('the Sentinel: kings and check', () => {
 
 describe('repetition', () => {
   const shuffle = 'g1f3 g8f6 f3g1 f6g8';
-  it('draws on the third occurrence, seen through a rotation', () => {
-    let state = newGame('d4');
-    state = play(state, shuffle).state;
-    // The board turns after the fifth move, so the same shuffle continues mirrored.
-    const { state: end } = play(state, 'g1f3 b1c3 c6b8 c3b1');
-    expect(end.ply).toBe(8);
-    expect(end.outcome).toEqual({ winner: null, reason: 'repetition' });
+  it('draws on the third occurrence', () => {
+    const start = newGame('d4');
+    expect(play(start, shuffle).state.repetition[positionKey(start)]).toBe(2);
+    // Ten moves always contain an exchange, so the earlier occurrences are given here.
+    const almost = play(start, 'g1f3 g8f6 f3g1').state;
+    const twice = { ...almost, repetition: { ...almost.repetition, [positionKey(start)]: 2 } };
+    expect(play(twice, 'f6g8').state.outcome).toEqual({ winner: null, reason: 'repetition' });
   });
-  it('gives a position and its rotation the same key', () => {
+  it('counts the same board as new once the players have exchanged sides', () => {
     const state = play(newGame('d4'), 'd4d5 e7e5 e2e4').state;
-    expect(positionKey(rotate(state))).toBe(positionKey(state));
+    expect(positionKey(rotate(state))).not.toBe(positionKey(state));
+    expect(positionKey(rotate(rotate(state)))).toBe(positionKey(state));
   });
   it('tells apart castling, Sentinel activity, usable en passant and disabling', () => {
     const base = fromFen('r3k3/8/8/3Pp3/8/8/7s/4K2R w K');
@@ -400,8 +410,8 @@ describe('notation', () => {
   ])('%s %s is %s', (fen, move, expected) => {
     expect(note(fromFen(fen), move).replace(/\+$/, '')).toBe(expected);
   });
-  it('marks check, also when the board rotates', () => {
-    expect(note(fromFen('4k3/8/8/8/8/8/8/R5K1 w', { ply: 4 }), 'a1a8')).toBe('Ra8+');
+  it('marks check', () => {
+    expect(note(fromFen('4k3/8/8/8/8/8/8/R5K1 w', { ply: 2 }), 'a1a8')).toBe('Ra8+');
   });
 });
 

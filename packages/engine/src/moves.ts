@@ -7,8 +7,11 @@ import {
 } from './position.ts';
 import { SENTINEL } from './types.ts';
 import type {
-  Board, CastleSide, GameState, Move, Occupant, Piece, PromotionType, Square,
+  Board, CastleSide, CastlingRights, GameState, Move, Occupant, Piece, PromotionType, Seat, Square,
 } from './types.ts';
+
+/** The players exchange sides after every this many moves. */
+export const ROTATION_INTERVAL = 5;
 
 export const PROMOTIONS: readonly PromotionType[] = ['queen', 'rook', 'bishop', 'knight'];
 const CASTLE_SIDES: readonly CastleSide[] = ['short', 'long'];
@@ -28,7 +31,8 @@ export type IllegalReason =
   | 'promotion-not-allowed'
   | 'does-not-resolve-check'
   | 'exposes-king'
-  | 'sentinel-gives-check';
+  | 'sentinel-gives-check'
+  | 'check-before-swap';
 
 /** Squares whose pieces may not move this turn. */
 function immobileSquares(state: GameState): ReadonlySet<Square> {
@@ -165,6 +169,45 @@ function castlingMoves(
   }).map((side) => ({ from, to: castlingSquares(state, king.owner, side).kingTo }));
 }
 
+function rightsAfter(state: GameState, seat: Seat, move: Move): CastlingRights {
+  const touched = (square: Square): boolean => move.from === square || move.to === square;
+  const keeps = (side: CastleSide): boolean => {
+    const { kingFrom, rookFrom } = castlingSquares(state, seat, side);
+    return state.castling[seat][side] && !touched(kingFrom) && !touched(rookFrom);
+  };
+  return { short: keeps('short'), long: keeps('long') };
+}
+
+/**
+ * The position right after a legal move, before any exchange of sides, random
+ * event or end of the game (RULES.md section 2, steps 2 to 5).
+ */
+export function positionAfter(state: GameState, move: Move): GameState {
+  const { from, to } = move;
+  const piece = state.board[from]!;
+  const capturedAt = captureSquare(state.board, move);
+  const captured = capturedAt === null ? null : (state.board[capturedAt] as Piece);
+  const pawnMove = isPiece(piece) && piece.type === 'pawn';
+  const irreversible = pawnMove || captured !== null;
+  const { disabled } = state;
+  return {
+    ...state,
+    board: boardAfter(state, move),
+    turn: state.turn === 'A' ? 'B' : 'A',
+    ply: state.ply + 1,
+    castling: { A: rightsAfter(state, 'A', move), B: rightsAfter(state, 'B', move) },
+    enPassant: pawnMove && Math.abs(to - from) === 16 ? (from + to) / 2 : null,
+    halfmoveClock: irreversible ? 0 : state.halfmoveClock + 1,
+    sentinelActive: state.sentinelActive || piece === SENTINEL,
+    disabled: !disabled || disabled.pieceId === captured?.id || disabled.movesLeft === 1
+      ? null
+      : { ...disabled, movesLeft: 1 },
+    captured: captured ? [...state.captured, captured] : state.captured,
+    // Positions from before a capture or pawn move can never occur again.
+    repetition: irreversible ? {} : state.repetition,
+  };
+}
+
 /** Why a move that is otherwise well formed breaks king safety, or null. */
 function kingSafetyProblem(state: GameState, move: Move): IllegalReason | null {
   const board = boardAfter(state, move);
@@ -172,11 +215,14 @@ function kingSafetyProblem(state: GameState, move: Move): IllegalReason | null {
   if (isKingAttacked(board, own)) {
     return isInCheck(state) ? 'does-not-resolve-check' : 'exposes-king';
   }
+  const sentinel = state.board[move.from] === SENTINEL;
+  const beforeSwap = (state.ply + 1) % ROTATION_INTERVAL === 0;
+  if (!(sentinel || beforeSwap) || !isKingAttacked(board, oppositeColor(own))) return null;
   // The Sentinel may not uncover a check on the opponent either (RULES.md 5.1).
-  if (state.board[move.from] === SENTINEL && isKingAttacked(board, oppositeColor(own))) {
-    return 'sentinel-gives-check';
-  }
-  return null;
+  if (sentinel) return 'sentinel-gives-check';
+  // After the exchange this army would move again and take the king, so a check
+  // just before it is allowed only as mate (RULES.md 3.2).
+  return hasLegalMove(positionAfter(state, move)) ? 'check-before-swap' : null;
 }
 
 /** Every legal move for the seat to move, optionally from one square only. */

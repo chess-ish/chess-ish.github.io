@@ -3,17 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { applyMove, disableTarget, SENTINEL_START_SQUARES } from '../src/game.ts';
 import { explainIllegal, hasLegalMove, legalMoves } from '../src/moves.ts';
 import { createGame } from '../src/game.ts';
-import { colorOf, frozenSquares, isInCheck, isPiece } from '../src/position.ts';
+import { colorOf, findPiece, frozenSquares, isInCheck, isPiece } from '../src/position.ts';
 import { recordMove, replay } from '../src/replay.ts';
 import type { RecordedMove } from '../src/replay.ts';
 import { rotate } from '../src/rotation.ts';
-import { rotateSquare } from '../src/geometry.ts';
+import { opponent } from '../src/geometry.ts';
 import { InvalidStateError, validateState } from '../src/validate.ts';
-import type { GameState, Move } from '../src/types.ts';
+import type { GameState, Move, Piece } from '../src/types.ts';
 import { fromFen, names, newGame, play, seeded } from './helpers.ts';
 import { oracleMoves } from './oracle.ts';
-
-const turned = (m: Move): Move => ({ ...m, from: rotateSquare(m.from), to: rotateSquare(m.to) });
 
 /**
  * A random game. Half the moves favour captures, so that endgames, promotions
@@ -39,7 +37,7 @@ function randomGame(seed: number, limit: number, visit: (state: GameState, moves
 
 describe('random complete games', () => {
   it('satisfy every invariant and match the independent rules', () => {
-    const seen = { positions: 0, checks: 0, frozenKings: 0, disabledA: 0, disabledB: 0, promotions: 0, castles: 0, enPassant: 0 };
+    const seen = { beforeExchange: 0, positions: 0, checks: 0, frozenKings: 0, disabledA: 0, disabledB: 0, promotions: 0, castles: 0, enPassant: 0 };
     const endings: Record<string, number> = {};
     for (let seed = 0; seed < 220; seed++) {
       const { state, record } = randomGame(seed, 400, (s, legal) => {
@@ -47,10 +45,12 @@ describe('random complete games', () => {
         expect(names(legal)).toEqual(names(oracleMoves(s)));
         expect(hasLegalMove(s)).toBe(legal.length > 0);
 
-        const r = rotate(s);
-        expect(names(legalMoves(r))).toEqual(names(legal.map(turned)));
-        expect([isInCheck(r, 'A'), isInCheck(r, 'B')]).toEqual([isInCheck(s, 'A'), isInCheck(s, 'B')]);
-        expect(rotate(r)).toEqual(s);
+        // After an exchange, the other player has exactly the same moves with the same army.
+        const r = { ...rotate(s), turn: opponent(s.turn), enPassant: s.enPassant };
+        expect(names(legalMoves(r))).toEqual(names(legal));
+        expect([isInCheck(r, 'A'), isInCheck(r, 'B')]).toEqual([isInCheck(s, 'B'), isInCheck(s, 'A')]);
+        expect(rotate(rotate(s))).toEqual({ ...s, enPassant: null });
+        if (s.ply % 5 === 4 && legal.length) seen.beforeExchange++;
 
         const mobile = { ...s, sentinelActive: false, disabled: null };
         expect(isInCheck(mobile)).toBe(isInCheck(s));
@@ -58,7 +58,7 @@ describe('random complete games', () => {
         seen.positions++;
         if (isInCheck(s)) seen.checks++;
         if (s.disabled) {
-          const owner = s.disabled.pieceId.startsWith('A') ? 'A' : 'B';
+          const owner = (s.board[findPiece(s.board, s.disabled.pieceId)!] as Piece).owner;
           expect(owner).toBe(disableTarget(s.ply));
           seen[`disabled${owner}`]++;
         }

@@ -48,7 +48,7 @@ function immobile(state: GameState, square: number): boolean {
   return state.sentinelActive && s >= 0 && (X(s) === X(square) || Y(s) === Y(square)) && clear(cells, s, square);
 }
 
-export function oracleMoves(state: GameState): Move[] {
+function basicMoves(state: GameState): Move[] {
   const me = state.turn;
   const foe: Seat = me === 'A' ? 'B' : 'A';
   const result: Move[] = [];
@@ -69,12 +69,10 @@ export function oracleMoves(state: GameState): Move[] {
       const up = mover.color === 'white' ? 1 : -1;
 
       if (mover.type === 'king' && Y(a) === Y(b) && Math.abs(X(a) - X(b)) === 2) {
-        // The original h-rook is on the short side, whichever way the board is turned.
         const toward = Math.sign(b - a);
         const edge = Y(a) * 8 + (toward > 0 ? 7 : 0);
-        const rookFile = (state.seats.white === 'A') === toward > 0 ? 'short' : 'long';
-        const homeX = state.seats.white === 'A' ? 4 : 3;
-        if (X(a) !== homeX || !state.castling[me][rookFile]) continue;
+        const rookFile = toward > 0 ? 'short' : 'long';
+        if (X(a) !== 4 || !state.castling[me][rookFile]) continue;
         if (!clear(cells, a, edge) || immobile(state, edge)) continue;
         if ([a, a + toward, b].some((s) => attacked(cells, s, foe))) continue;
         result.push({ from: a, to: b });
@@ -100,4 +98,37 @@ export function oracleMoves(state: GameState): Move[] {
     }
   }
   return result;
+}
+
+/** The position after a move, as far as the opponent's possible replies depend on it. */
+function next(state: GameState, m: Move): GameState {
+  const cells: Cells = [...state.board];
+  const mover = piece(cells[m.from]);
+  const wide = mover?.type === 'king' && Math.abs(X(m.from) - X(m.to)) === 2;
+  if (mover?.type === 'pawn' && X(m.from) !== X(m.to) && !cells[m.to]) cells[Y(m.from) * 8 + X(m.to)] = null;
+  const taken = piece(cells[m.to]);
+  cells[m.to] = mover && m.promotion ? { ...mover, type: m.promotion } : cells[m.from]!;
+  cells[m.from] = null;
+  if (wide) {
+    const rook = Y(m.from) * 8 + (m.to > m.from ? 7 : 0);
+    cells[(m.from + m.to) / 2] = cells[rook]!;
+    cells[rook] = null;
+  }
+  const { disabled } = state;
+  return {
+    ...state, board: cells, ply: state.ply + 1, turn: state.turn === 'A' ? 'B' : 'A',
+    enPassant: mover?.type === 'pawn' && Math.abs(m.to - m.from) === 16 ? (m.from + m.to) / 2 : null,
+    disabled: !disabled || disabled.movesLeft === 1 || disabled.pieceId === taken?.id ? null : { ...disabled, movesLeft: 1 },
+  };
+}
+
+/** RULES.md 3.2: on the move before an exchange of sides, check is allowed only as mate. */
+export function oracleMoves(state: GameState): Move[] {
+  const moves = basicMoves(state);
+  if ((state.ply + 1) % 5 !== 0) return moves;
+  const foe: Seat = state.turn === 'A' ? 'B' : 'A';
+  return moves.filter((m) => {
+    const after = next(state, m);
+    return !checked(after.board as Cells, foe) || basicMoves(after).length === 0;
+  });
 }

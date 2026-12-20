@@ -2,7 +2,7 @@
 
 **Play it: https://chess-ish.github.io**
 
-Chess, except the board turns every five moves, a random piece drops out every ten, and a neutral Sentinel freezes whatever it sees.
+Chess, except you swap armies with your opponent every five moves, a random piece drops out every ten, and a neutral Sentinel freezes whatever it sees.
 
 ## Run it
 

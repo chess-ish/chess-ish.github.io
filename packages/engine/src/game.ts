@@ -1,20 +1,19 @@
 import { opponent, parseSquare } from './geometry.ts';
 import {
-  boardAfter, captureSquare, castleSide, explainIllegal, hasLegalMove, legalMoves,
+  captureSquare, castleSide, explainIllegal, hasLegalMove, legalMoves, positionAfter, ROTATION_INTERVAL,
 } from './moves.ts';
 import type { IllegalReason } from './moves.ts';
-import { castlingSquares, frozenSquares, isInCheck, isPiece } from './position.ts';
+import { frozenSquares, isInCheck, isPiece } from './position.ts';
 import { pick } from './random.ts';
 import type { RandomSource } from './random.ts';
 import { positionKey } from './repetition.ts';
 import { rotate } from './rotation.ts';
 import { SENTINEL } from './types.ts';
 import type {
-  CastlingRights, GameEvent, GameState, Move, MoveResult, Occupant, Outcome, Piece, PieceType,
-  Seat, Square,
+  GameEvent, GameState, Move, MoveResult, Occupant, Outcome, Piece, PieceType, Seat, Square,
 } from './types.ts';
 
-export const ROTATION_INTERVAL = 5;
+export { ROTATION_INTERVAL };
 export const DISABLE_INTERVAL = 10;
 export const DISABLE_DURATION = 2;
 export const SENTINEL_START_SQUARES: readonly Square[] = ['d4', 'e4', 'd5', 'e5'].map(parseSquare);
@@ -67,27 +66,16 @@ export function createGame(options: { readonly sentinelSquare: Square }): GameSt
 export const randomSentinelSquare = (random: RandomSource): Square =>
   pick(SENTINEL_START_SQUARES, random);
 
-function rightsAfter(state: GameState, seat: Seat, move: Move): CastlingRights {
-  const touched = (square: Square): boolean => move.from === square || move.to === square;
-  const keeps = (side: 'short' | 'long'): boolean => {
-    const { kingFrom, rookFrom } = castlingSquares(state, seat, side);
-    return state.castling[seat][side] && !touched(kingFrom) && !touched(rookFrom);
-  };
-  return { short: keeps('short'), long: keeps('long') };
-}
-
 /**
- * Steps 2 to 5 of RULES.md section 2: the move itself, without rotation, random
- * events or end-of-game checks. The move must already be known to be legal.
+ * Steps 2 to 5 of RULES.md section 2: the move itself, without exchange of sides,
+ * random events or end-of-game checks. The move must already be known to be legal.
  */
 export function playMove(state: GameState, move: Move): MoveResult {
   const { from, to } = move;
   const piece = state.board[from]!;
   const capturedAt = captureSquare(state.board, move);
   const captured = capturedAt === null ? null : (state.board[capturedAt] as Piece);
-  const pawnMove = isPiece(piece) && piece.type === 'pawn';
-  const irreversible = pawnMove || captured !== null;
-  const activates = piece === SENTINEL && !state.sentinelActive;
+  const next = positionAfter(state, move);
 
   const events: GameEvent[] = [{
     type: 'moved', seat: state.turn, piece, from, to,
@@ -96,30 +84,11 @@ export function playMove(state: GameState, move: Move): MoveResult {
   if (captured && capturedAt !== null) {
     events.push({ type: 'captured', piece: captured, square: capturedAt, enPassant: capturedAt !== to });
   }
-  if (activates) events.push({ type: 'sentinelActivated', seat: state.turn });
-
-  let { disabled } = state;
-  if (disabled && disabled.pieceId === captured?.id) disabled = null;
-  else if (disabled?.movesLeft === 2) disabled = { ...disabled, movesLeft: 1 };
-  else if (disabled) {
+  if (next.sentinelActive && !state.sentinelActive) events.push({ type: 'sentinelActivated', seat: state.turn });
+  const { disabled } = state;
+  if (disabled && !next.disabled && disabled.pieceId !== captured?.id) {
     events.push({ type: 'released', pieceId: disabled.pieceId });
-    disabled = null;
   }
-
-  const next: GameState = {
-    ...state,
-    board: boardAfter(state, move),
-    turn: opponent(state.turn),
-    ply: state.ply + 1,
-    castling: { A: rightsAfter(state, 'A', move), B: rightsAfter(state, 'B', move) },
-    enPassant: pawnMove && Math.abs(to - from) === 16 ? (from + to) / 2 : null,
-    halfmoveClock: irreversible ? 0 : state.halfmoveClock + 1,
-    sentinelActive: state.sentinelActive || activates,
-    disabled,
-    captured: captured ? [...state.captured, captured] : state.captured,
-    // Positions from before a capture or pawn move can never occur again.
-    repetition: irreversible ? {} : state.repetition,
-  };
 
   const before = frozenIds(state);
   const after = frozenIds(next);
@@ -209,6 +178,11 @@ export function resolveMove(state: GameState, move: Move, choose: ChooseDisabled
     }
   }
 
+  // The army that moved last moves again after an exchange, and may now be stuck.
+  if (next.ply % ROTATION_INTERVAL === 0) {
+    const stuck = positionOutcome(next);
+    if (stuck) return finish(stuck);
+  }
   const key = positionKey(next);
   const count = (next.repetition[key] ?? 0) + 1;
   next = { ...next, repetition: { ...next.repetition, [key]: count } };

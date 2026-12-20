@@ -1,4 +1,4 @@
-import { moveNotation, recordMove, replay, rotateSquare } from '@chess-ish/engine';
+import { moveNotation, recordMove, replay } from '@chess-ish/engine';
 import type { GameRecord, GameState, Outcome, Seat, Square } from '@chess-ish/engine';
 import type { HistoryEntry } from '../../game/session.ts';
 import type { Snapshot, StoredMove } from '../online/api.ts';
@@ -15,21 +15,14 @@ export interface SavedGame {
 
 /**
  * Where the Sentinel stood at the start, which online games do not store: where it
- * was first moved from, or where it still is, with all rotations until then undone.
+ * was first moved from, or where it still is.
  */
 export function sentinelStart(final: GameState, moves: readonly StoredMove[]): Square {
-  let rotations = 0;
   for (const { events } of moves) {
-    for (const event of events) {
-      // The move comes before the rotation it may cause.
-      if (event.type === 'moved' && event.piece === 'sentinel') return undo(event.from, rotations);
-      if (event.type === 'rotated') rotations++;
-    }
+    for (const event of events) if (event.type === 'moved' && event.piece === 'sentinel') return event.from;
   }
-  return undo(final.board.indexOf('sentinel'), rotations);
+  return final.board.indexOf('sentinel');
 }
-
-const undo = (square: Square, rotations: number): Square => (rotations % 2 ? rotateSquare(square) : square);
 
 /** Plays a record again. The result is given, since resignations are not moves. */
 export function rebuild(record: GameRecord, outcome: Outcome | null): Pick<SavedGame, 'states' | 'history'> {

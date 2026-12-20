@@ -4,10 +4,13 @@
  * the moves or whether the random outcomes were honest. Bot games therefore
  * never affect the rating.
  */
-import { replay, resign } from '@chess-ish/engine';
-import type { GameRecord, GameState, RecordedMove, Seat } from '@chess-ish/engine';
+import { findPiece, replay, resign } from '@chess-ish/engine';
+import type { GameRecord, GameState, Piece, RecordedMove, Seat } from '@chess-ish/engine';
 import { call, readFields, Refusal, reply, serve } from '../_shared/backend.ts';
 import { parseMove, userOf, uuid } from '../_shared/game.ts';
+
+const ownerOf = (state: GameState, id: string): Seat | undefined =>
+  (state.board[findPiece(state.board, id) ?? -1] as Piece | undefined)?.owner;
 
 const LEVELS: readonly unknown[] = ['easy', 'medium', 'hard', 'expert'];
 /** Room for about 4000 moves. */
@@ -51,7 +54,8 @@ serve(async (request) => {
         if (event.type === 'disabled' && event.owner === seat) counts.disabled++;
         if (before.turn !== seat) continue;
         if (event.type === 'moved' && event.piece === 'sentinel') counts.sentinelMoves++;
-        if (event.type === 'freezeChanged') counts.frozen += event.frozen.filter((p) => !p.startsWith(seat)).length;
+        // Pieces change owner when the players exchange sides, so look at who held each one.
+        if (event.type === 'freezeChanged') counts.frozen += event.frozen.filter((id) => ownerOf(before, id) !== seat).length;
       }
     });
     if (resigned) state = resign(state, seat);

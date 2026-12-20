@@ -9,10 +9,12 @@ export type PieceType = 'king' | 'queen' | 'rook' | 'bishop' | 'knight' | 'pawn'
 export type PromotionType = 'queen' | 'rook' | 'bishop' | 'knight';
 
 export interface Piece {
-  /** Stable for the whole game, including through rotation and promotion. */
+  /** Stable for the whole game, including through promotion. Starts with the first owner. */
   readonly id: string;
   readonly type: PieceType;
+  /** The player controlling the piece now. Changes when the players exchange sides. */
   readonly owner: Seat;
+  /** Never changes. */
   readonly color: Color;
 }
 
@@ -76,7 +78,7 @@ export interface GameState {
 
 export type CastleSide = 'short' | 'long';
 
-/** Squares are those in force when the event happens, so they change after `rotated`. */
+/** `rotated` means the players exchanged sides; `white` and `black` are the new seats. */
 export type GameEvent =
   | {
       readonly type: 'moved';

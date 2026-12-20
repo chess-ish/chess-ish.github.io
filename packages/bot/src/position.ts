@@ -1,8 +1,8 @@
-import { findPiece, isPiece, rotateSquare } from '@chess-ish/engine';
+import { colorOf, findPiece, isPiece, ROTATION_INTERVAL } from '@chess-ish/engine';
 import type { GameState, Move, PieceType, PromotionType } from '@chess-ish/engine';
 import {
   B, BISHOP, BISHOP_RAYS, KEY_HI, KEY_LO, KING, KING_STEPS, KNIGHT, KNIGHT_STEPS, K_ACTIVE,
-  K_DISABLED, K_EN_PASSANT, K_PIECE, K_PLY, K_RIGHTS, K_TURN, PAWN, PAWN_ATTACKS, PHASE, QUEEN,
+  K_DISABLED, K_EN_PASSANT, K_PIECE, K_PLY, K_RIGHTS, K_SWAPPED, K_TURN, PAWN, PAWN_ATTACKS, PHASE, QUEEN,
   QUEEN_RAYS, RIGHTS_KEPT, ROOK, ROOK_RAYS, SCORE_EG, SCORE_MG, SENTINEL,
 } from './tables.ts';
 
@@ -25,21 +25,26 @@ const PROMOTION_TYPES = [QUEEN, KNIGHT, ROOK, BISHOP];
 
 const MAX_DEPTH = 256;
 /** Fields saved before each move so that it can be taken back. */
-const UNDO_FIELDS = 14;
+const UNDO_FIELDS = 16;
 
 /** Combines both hash halves into one exact number, for use in a Set. */
 const exact = (lo: number, hi: number): number => (hi & 0x1fffff) * 4294967296 + (lo >>> 0);
 
 /**
  * A position that is changed in place, for speed. It follows the same rules as
- * the engine, except that it neither rotates nor draws random pieces: rotation
- * has no strategic effect (RULES.md 3.3), and the search handles chance itself.
- * Tests compare its moves with the engine's.
+ * the engine, including the exchange of sides, but never draws random pieces:
+ * the search handles chance itself. Tests compare its moves with the engine's.
+ *
+ * Pieces and the side to move are stored by colour. The players alternate, but
+ * after an exchange the same colour moves twice, so the seat to move follows
+ * from the move count, and `swapped` tells which seat plays which colour.
  */
 export class Position {
   readonly board = new Uint8Array(64);
-  /** 0 for seat A, 1 for seat B. */
+  /** The colour to move: 0 for White, 1 for Black. */
   turn = 0;
+  /** 1 while seat B plays White. */
+  swapped = 0;
   ply = 0;
   rights = 0;
   enPassant = -1;
@@ -55,8 +60,6 @@ export class Position {
   mg = 0;
   eg = 0;
   phase = 0;
-  /** Whether squares were turned when reading the state. */
-  private turned = false;
   private readonly undo = new Int32Array(MAX_DEPTH * UNDO_FIELDS);
   private depth = 0;
   private readonly pathLo = new Int32Array(MAX_DEPTH);
@@ -65,35 +68,40 @@ export class Position {
 
   static from(state: GameState): Position {
     const p = new Position();
-    p.turned = state.seats.white === 'B';
-    const at = (s: number): number => (p.turned ? rotateSquare(s) : s);
     state.board.forEach((o, s) => {
       if (o === null) return;
-      p.put(at(s), isPiece(o) ? TYPES[o.type] | (o.owner === 'B' ? B : 0) : SENTINEL);
+      p.put(s, isPiece(o) ? TYPES[o.type] | (o.color === 'black' ? B : 0) : SENTINEL);
     });
-    p.turn = state.turn === 'A' ? 0 : 1;
+    p.turn = colorOf(state, state.turn) === 'white' ? 0 : 1;
+    p.swapped = state.seats.white === 'B' ? 1 : 0;
     p.ply = state.ply;
-    const { A, B: second } = state.castling;
-    p.rights = Number(A.short) | (Number(A.long) << 1) | (Number(second.short) << 2) | (Number(second.long) << 3);
-    p.enPassant = state.enPassant === null ? -1 : at(state.enPassant);
+    const white = state.castling[state.seats.white];
+    const black = state.castling[state.seats.black];
+    p.rights = Number(white.short) | (Number(white.long) << 1) | (Number(black.short) << 2) | (Number(black.long) << 3);
+    p.enPassant = state.enPassant ?? -1;
     p.halfmoves = state.halfmoveClock;
     p.active = Number(state.sentinelActive);
     if (p.turn) p.toggle(K_TURN);
+    if (p.swapped) p.toggle(K_SWAPPED);
     if (p.active) p.toggle(K_ACTIVE);
     p.toggle(K_RIGHTS + p.rights);
     p.toggleEnPassant();
     if (state.disabled) {
-      p.disable(at(findPiece(state.board, state.disabled.pieceId)!), state.disabled.movesLeft);
+      p.disable(findPiece(state.board, state.disabled.pieceId)!, state.disabled.movesLeft);
     }
     for (const key of Object.keys(state.repetition)) p.played.add(hashOfKey(key));
     return p;
   }
 
-  /** The engine's form of a packed move, on the board as the players see it. */
+  /** The engine's form of a packed move. */
   toMove(m: PackedMove): Move {
-    const at = (s: number): number => (this.turned ? rotateSquare(s) : s);
     const type = PROMOTION_NAMES[promotion(m)];
-    return { from: at(from(m)), to: at(to(m)), ...(type && { promotion: type }) };
+    return { from: from(m), to: to(m), ...(type && { promotion: type }) };
+  }
+
+  /** Whether the next move is the last before the players exchange sides. */
+  beforeSwap(): boolean {
+    return (this.ply + 1) % ROTATION_INTERVAL === 0;
   }
 
   private toggle(key: number): void {
@@ -322,7 +330,38 @@ export class Position {
       this.unmake();
       return false;
     }
+    if (this.ply % ROTATION_INTERVAL === 0) {
+      // As in the engine: the game ends before the exchange if the opponent cannot
+      // move, and a check just before it is allowed only as mate.
+      const replies = this.hasLegalMove();
+      if (this.inCheck(turn ^ 1)) {
+        if (replies) {
+          this.unmake();
+          return false;
+        }
+      } else if (replies) this.swap();
+    }
     return true;
+  }
+
+  /** The players exchange sides: the colour that just moved moves again. */
+  private swap(): void {
+    this.toggleEnPassant();
+    this.enPassant = -1;
+    this.turn ^= 1;
+    this.toggle(K_TURN);
+    this.swapped ^= 1;
+    this.toggle(K_SWAPPED);
+  }
+
+  private hasLegalMove(): boolean {
+    for (const m of this.generate(false)) {
+      if (this.make(m)) {
+        this.unmake();
+        return true;
+      }
+    }
+    return false;
   }
 
   /** Lets the turn pass, as if the player had done nothing. Only used to judge threats. */
@@ -356,6 +395,8 @@ export class Position {
     undo[i + 11] = this.phase;
     undo[i + 12] = this.lo;
     undo[i + 13] = this.hi;
+    undo[i + 14] = this.turn;
+    undo[i + 15] = this.swapped;
   }
 
   /** Takes back the last `make` or `pass`. */
@@ -364,7 +405,8 @@ export class Position {
     const i = --this.depth * UNDO_FIELDS;
     const m = undo[i]!;
     const piece = undo[i + 1]!;
-    this.turn ^= 1;
+    this.turn = undo[i + 14]!;
+    this.swapped = undo[i + 15]!;
     this.ply--;
     if (piece) {
       const a = from(m);
@@ -424,9 +466,9 @@ const KEY_PIECES: Readonly<Record<string, number>> = {
   '+': SENTINEL, '*': SENTINEL,
 };
 
-/** The hash of a position from the engine's repetition record, which is already unturned. */
+/** The hash of a position from the engine's repetition record. */
 function hashOfKey(key: string): number {
-  const [board = '', turn, rights = '', enPassant = '-', disabled = '-'] = key.split('|');
+  const [board = '', turn, white, rights = '', enPassant = '-', disabled = '-'] = key.split('|');
   let lo = 0;
   let hi = 0;
   const toggle = (k: number): void => {
@@ -438,7 +480,8 @@ function hashOfKey(key: string): number {
     if (piece) toggle(K_PIECE + piece * 64 + s);
   }
   if (board.includes('*')) toggle(K_ACTIVE);
-  if (turn === 'B') toggle(K_TURN);
+  if (turn === 'b') toggle(K_TURN);
+  if (white === 'B') toggle(K_SWAPPED);
   toggle(K_RIGHTS + [...rights].reduce((sum, bit, i) => sum + (bit === '1' ? 1 << i : 0), 0));
   if (enPassant !== '-') toggle(K_EN_PASSANT + Number(enPassant));
   if (disabled !== '-') {

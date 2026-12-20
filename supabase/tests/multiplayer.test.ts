@@ -1,7 +1,7 @@
 import {
-  createGame, legalMoves, parseSquare, replay, SENTINEL_START_SQUARES, squareName, validateState,
+  createGame, findPiece, legalMoves, parseSquare, recordMove, replay, SENTINEL_START_SQUARES, squareName, validateState,
 } from '@chess-ish/engine';
-import type { GameEvent, GameState, Move, RecordedMove, Seat } from '@chess-ish/engine';
+import type { GameEvent, GameState, Move, Piece, RecordedMove, Seat } from '@chess-ish/engine';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { randomUUID } from 'node:crypto';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -350,6 +350,38 @@ describe('matchmaking', () => {
     const after = await admin.from('profiles').select('rated_games').in('id', [x.id, y.id]);
     expect(after.data!.map((p) => p.rated_games)).toEqual([1, 1]);
   });
+});
+
+it('counts frozen pieces by who owned them, across exchanges of sides', async () => {
+  const game = await start();
+  const sentinelSquare = (await read(game.id, game.A)).state.board.indexOf('sentinel');
+  for (let ply = 0; ply < 26; ply++) {
+    const { state } = await read(game.id, game.A);
+    const options = legalMoves(state);
+    const sentinel = options.filter((m) => state.board[m.from] === 'sentinel');
+    const pool = ply % 4 < 2 && sentinel.length ? sentinel : options;
+    const { status, body } = await play(ply % 2 ? game.B : game.A, game.id, ply, pool[(ply * 13 + 5) % pool.length]!);
+    expect([status, body.error]).toEqual([200, null]);
+  }
+  await rpc(game.A.client, 'resign_game', { p_game: game.id });
+  const { moves, state: end } = await read(game.id, game.A);
+  const expected = { A: { sentinel_moves: 0, pieces_frozen: 0 }, B: { sentinel_moves: 0, pieces_frozen: 0 } };
+  replay({ sentinelSquare, moves: moves.map((m) => recordMove(m.move, m.events)) }, ({ before, events }) => {
+    const mover = expected[before.turn];
+    for (const e of events) {
+      if (e.type === 'moved' && e.piece === 'sentinel') mover.sentinel_moves++;
+      if (e.type === 'freezeChanged') {
+        mover.pieces_frozen += e.frozen.filter((id) => (before.board[findPiece(before.board, id)!] as Piece).owner !== before.turn).length;
+      }
+    }
+  });
+  expect(end.seats.white).toBe('B'); // after five exchanges
+  expect(end.outcome).toMatchObject({ winner: 'B', reason: 'resignation' });
+  expect(expected.A.pieces_frozen + expected.B.pieces_frozen).toBeGreaterThan(0);
+  const { data } = await admin.from('player_stats').select('user_id, sentinel_moves, pieces_frozen')
+    .in('user_id', [game.A.id, game.B.id]);
+  expect(new Map(data!.map((r) => [r.user_id, { sentinel_moves: r.sentinel_moves, pieces_frozen: r.pieces_frozen }])))
+    .toEqual(new Map([[game.A.id, expected.A], [game.B.id, expected.B]]));
 });
 
 describe('invitations', () => {

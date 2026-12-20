@@ -4,11 +4,12 @@ import { expect, play, square, test } from './helpers.ts';
 test('a game on one device: moves, promotion dialog, mate by keyboard', async ({ page, isMobile }) => {
   await page.goto('/#/play/local');
   await page.getByRole('button', { name: 'Start game' }).click();
-  await play(page, 'h2h4 g7g5 h4g5 h7h6 g5h6 h2h3 a3a2 h3h4 a2b1');
+  // After move 5 player 2 commands the white pawn on h6 and promotes it.
+  await play(page, 'h2h4 g7g5 h4g5 h7h6 g5h6 h6h7 a7a6 h7g8');
   await page.getByRole('button', { name: /queen/i }).last().click();
-  await expect(square(page, 'b1')).toHaveAccessibleName(/queen/);
+  await expect(square(page, 'g8')).toHaveAccessibleName(/white queen/);
   await page.reload();
-  await expect(square(page, 'b1')).toHaveAccessibleName(/queen/);
+  await expect(square(page, 'g8')).toHaveAccessibleName(/white queen/);
 
   await page.getByRole('button', { name: 'New game' }).click();
   await page.getByRole('button', { name: 'New game' }).click();

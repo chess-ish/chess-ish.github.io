@@ -21,15 +21,10 @@ describe('published move counts', () => {
     it(`${name}: normal board`, () => {
       expect(counts.map((_, i) => perft(fromFen(fen), i + 1))).toEqual(counts);
     });
-    it(`${name}: rotated board`, () => {
-      const state = rotate(fromFen(fen));
+    it(`${name}: after the players exchanged sides`, () => {
+      // The other player now commands White, and it is their turn.
+      const state = { ...rotate(fromFen(fen)), turn: 'B' as const };
       expect(counts.map((_, i) => perft(state, i + 1))).toEqual(counts);
-    });
-    it(`${name}: rotation part-way through`, () => {
-      const depth = Math.min(counts.length, 3);
-      for (let when = 1; when < depth; when++) {
-        expect(perft(fromFen(fen), depth, when)).toBe(counts[depth - 1]);
-      }
     });
   }
 });
@@ -48,7 +43,8 @@ it('agrees with chess.js throughout random games', () => {
       if (theirs.length === 0) break;
       const choice = theirs[random.int(theirs.length)]!;
       reference.move({ from: choice.slice(0, 2), to: choice.slice(2, 4), ...(choice[4] && { promotion: choice[4] }) });
-      state = playMove(state, mv(choice)).state;
+      // Chess has no exchange of sides, so the count of moves stays away from it.
+      state = { ...playMove(state, mv(choice)).state, ply: 0 };
     }
   }
   expect(positions).toBeGreaterThan(5000);
@@ -64,13 +60,13 @@ describe('castling', () => {
     const long = playMove(fromFen(`${open} w KQkq`), mv('e1c1')).state;
     expect([long.board[2], long.board[3]]).toMatchObject([{ type: 'king' }, { type: 'rook' }]);
   });
-  it('uses the d-file after a rotation', () => {
+  it('works the same for the player who took over the army', () => {
+    // B to move, with White since the exchange.
     const state = rotate(fromFen(`${open} b KQkq`));
-    expect(movesFrom(state, 'd1')).toEqual(expect.arrayContaining(['b1', 'f1']));
-    const short = playMove(state, mv('d1b1')).state;
-    expect([short.board[1], short.board[2]]).toMatchObject([{ type: 'king' }, { type: 'rook' }]);
-    const long = playMove(state, mv('d1f1')).state;
-    expect([long.board[5], long.board[4]]).toMatchObject([{ type: 'king' }, { type: 'rook' }]);
+    expect(movesFrom(state, 'e1')).toEqual(expect.arrayContaining(['c1', 'g1']));
+    const short = playMove(state, mv('e1g1')).state;
+    expect([short.board[6], short.board[5]]).toMatchObject([{ type: 'king', owner: 'B' }, { type: 'rook' }]);
+    expect(short.castling.B).toEqual({ short: false, long: false });
   });
   it('is refused out of, through and into check', () => {
     for (const rook of ['4r3', '5r2', '6r1']) {

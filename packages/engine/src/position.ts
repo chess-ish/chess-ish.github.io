@@ -93,16 +93,12 @@ export interface CastlingSquares {
   readonly rookTo: Square;
 }
 
-/**
- * Castling squares for a seat. Kings start on the e-file; after an odd number of
- * rotations they stand on the d-file and everything is mirrored (RULES.md 3.2).
- */
+/** Castling squares for a seat, on the home rank of the colour it plays now. */
 export function castlingSquares(
   state: Pick<GameState, 'seats'>, seat: Seat, side: CastleSide,
 ): CastlingSquares {
   const rank = state.seats.white === seat ? 0 : 7;
-  const mirrored = state.seats.white !== 'A';
-  const at = (file: number): Square => squareAt(mirrored ? 7 - file : file, rank);
+  const at = (file: number): Square => squareAt(file, rank);
   return side === 'short'
     ? { kingFrom: at(4), kingTo: at(6), rookFrom: at(7), rookTo: at(5) }
     : { kingFrom: at(4), kingTo: at(2), rookFrom: at(0), rookTo: at(3) };

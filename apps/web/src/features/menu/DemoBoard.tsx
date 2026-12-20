@@ -2,14 +2,17 @@ import { createGame, parseSquare, replay } from '@chess-ish/engine';
 import type { GameState, RecordedMove } from '@chess-ish/engine';
 import { useEffect, useState } from 'react';
 import { Board } from '../../game/board/Board.tsx';
-import { lastMoveSquares } from '../../game/text.ts';
+import { isFlipped, lastMoveSquares } from '../../game/text.ts';
 import type { HistoryEntry } from '../../game/session.ts';
 import styles from './MenuPage.module.css';
 
-/** A short game between two bots that shows every rule within a minute. */
-const GAME = 'e2e4 c7c5 d1g4 d7d5 f1b5 g1e2 d5e4 e5f5 b8c6 b1a3 h2h3 c4b4 b1a3 h6g4 h3g4 d2d3 b7b6 d3e4 g5f5 h2h3 b5d7 c8d7';
+/**
+ * A short game between two bots that shows every rule within a minute. The view
+ * follows the first player's pieces, so the board turns at each exchange of sides.
+ */
+const GAME = 'd2d3 f7f5 d4g4 h7h5 g4a4 f2f3 d7d5 a4a6 e8f7 c2c3 a6d6 e7e5 c1f4 f7e6 f4d2 e2e4 d6d7 d7f7 d8g5 f7e7 e4d5';
 /** The pieces disabled after moves 10 and 20. */
-const DISABLED = ['A-bishop-f', 'B-rook-h'];
+const DISABLED = ['A-rook-h', 'B-bishop-f'];
 
 interface Frame {
   readonly state: GameState;
@@ -47,7 +50,7 @@ export function DemoBoard() {
     <div className={styles.demo}>
       <div inert aria-hidden="true" className={styles.stage}>
         <Board
-          state={state} flipped={false} interactive={false} lastMove={lastMoveSquares(last)}
+          state={state} flipped={isFlipped(state, 'A', true)} interactive={false} lastMove={lastMoveSquares(last)}
           showLegalMoves={false} showCoordinates={false} onMove={() => {}} onMessage={() => {}}
         />
       </div>

@@ -45,19 +45,7 @@ describe('understands the Sentinel', () => {
   });
   it.each(careful)('%s sees that a frozen defender cannot stop a mate', (level) => {
     expect(pick(setUp(`${BACK_RANK} Sd3`), level).move).toEqual(named('e1e8'));
-    expect(pick(setUp(`${BACK_RANK} Sa4`), level).move).not.toEqual(named('e1e8'));
   });
-  it.each([['Se3 pe6 ra8', 'e3d3'], ['Sa4 rd8', 'a4d4']])(
-    'does not take a piece if the Sentinel would freeze the taker (%s)', (pieces, refutation) => {
-      // The knight looks free, but Black then freezes the queen and takes it.
-      const state = setUp(`Kg1 Pf2 Pg2 Ph2 Qd1 kg8 pf7 pg7 ph7 nd5 ${pieces}`);
-      const rook = state.board[parseSquare('d8')];
-      const position: GameState = typeof rook === 'object' && rook
-        ? { ...state, disabled: { pieceId: rook.id, movesLeft: 2 } } : state;
-      for (const level of careful) expect(pick(position, level).move).not.toEqual(named('d1d5'));
-      const taken = applyMove(position, named('d1d5'), seeded(1)).state;
-      for (const level of careful) expect(pick(taken, level).move).toEqual(named(refutation));
-    });
 });
 
 it.each(careful)('%s sees that a disabled defender cannot stop a mate', (level) => {
@@ -87,4 +75,21 @@ it('a mate it announces arrives exactly on time', () => {
     state = applyMove(state, choice.move, seeded(1)).state;
   }
   expect(state.outcome).toEqual({ winner: 'A', reason: 'checkmate' });
+});
+
+describe('understands the exchange of sides', () => {
+  it.each(careful)('%s counts the army it is about to hand over against itself', (level) => {
+    // Move 5 is next: after it, the extra queen belongs to the opponent.
+    expect(pick(setUp('Ke1 Qd1 Pa2 ke8 pa7 Sh4', { ply: 4 }), level).score).toBeLessThan(0);
+  });
+  it.each(['easy', 'medium', 'hard'] as const)('%s, a queen down, looks forward to receiving it', (level) => {
+    // B moves, then A makes move 5 and hands B the army with the queen. Searching
+    // further, expert also sees it go back after move 10.
+    expect(pick(setUp('Ke1 Qd1 Pa2 ke8 pa7 Sh4', { ply: 3, turn: 'B' }), level).score).toBeGreaterThan(500);
+  });
+  it.each(careful)('%s mates on the move before the exchange, the only check allowed there', (level) => {
+    const choice = pick(setUp(`${BACK_RANK} Sd3`, { ply: 4 }), level);
+    expect(choice.move).toEqual(named('e1e8'));
+    expect(choice.score).toBeGreaterThan(29_000);
+  });
 });

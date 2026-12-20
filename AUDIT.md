@@ -16,6 +16,7 @@
 | 9. Graphics and visual polish | Approved 2026-12-20 |
 | 10. Testing and quality assurance | Approved 2026-12-20 |
 | 11. Deployment | Approved 2026-12-20 |
+| Exchange of armies (after Phase 11) | Built and tested locally. Not yet published: needs approval for the hosted migration, the function deployment and the push |
 
 ---
 
@@ -647,3 +648,44 @@ Read without changing anything, except for 12 refused login attempts that were c
 ### Remaining work
 
 None. All phases of the plan are approved.
+
+---
+
+## After Phase 11: players exchange armies (2026-12-20)
+
+### Request
+
+The owner reported that the rotation did not do what they meant. Before, after every fifth move the board was mirrored and all colours flipped, so each player kept their own army. The intended rule: **every five moves you take over your opponent's position and colour, and they take over yours.** Because 5 is odd, either the players or the armies can keep alternating, not both. The owner chose option 1: the players keep alternating, so the army that made move 5 also makes move 6, and a check on move 5, 10, 15, ... is illegal unless it mates. The owner also asked to switch "Keep my pieces at the bottom" on for everyone, existing and new players.
+
+### Completed
+
+| Part | Change |
+|---|---|
+| Rules | RULES.md section 3 rewritten: what changes at an exchange, no check just before one, stalemate right after one, camera. Repetition and invariants updated |
+| Engine | `rotate()` hands over owners, seats' colours and castling rights; nothing on the board moves. En passant lapses. New refusal `check-before-swap`. If the army that moves again has no move, the game ends in stalemate. Castling always from the e-file. The repetition key names the colour to move and which seat plays White. `rotateSquare` removed |
+| Bot | Stores pieces by colour and follows the exchange in its own move generator, including the check rule. Just before an exchange it counts the material for the opponent, who is about to receive it. No null move there. Hash includes which seat plays White |
+| Server | New migration `20261221000000_exchange_of_sides.sql`: frozen pieces are counted as an opponent's by who owned them at the time, not by the first owner, and the starting position has the new repetition key. `bot-game` counts the same way. `game` and `bot-game` must be redeployed because they contain the engine |
+| Web app | The board turns only when the view changes sides: with the setting on, at every exchange. The setting is on by default, and saved settings from before are switched on once (settings version 2). New texts for the exchange and the refusal, "Sides swap" countdown. Tutorial lesson "Exchanging sides" and the disabling lesson rewritten. New example game on the menu, found by letting two bots play, which shows every rule and ends in mate after 21 moves |
+
+### Test results
+
+All run locally after rebuilding the database from all seven migrations.
+
+- **Type checks and lint:** clean.
+- **Unit tests:** engine 122, bot 26, web 142, all passed. The engine is still compared with chess.js in 150 random games and with the independent rule checker, which now knows the check rule, in 220 random games.
+- **Backend:** 95 of 95, with a new online test that plays 26 moves, through five exchanges, and compares the frozen-piece statistics with a count made in the test.
+- **Browsers:** 68 passed in five profiles, 2 skipped as before. One login test failed once in the first run and passed when repeated with the same code.
+- **Self-play, 40 games each, no illegal move:** Medium beat Easy 88.8%, Hard beat Medium 76.3%, Expert beat Hard 72.5%.
+- **Planted faults, each caught:** no check rule, castling rights not handed over, en passant kept, bot never exchanging, bot allowing check before an exchange, bot not counting material for the receiver (caught after a test at the Easy level was added), view never turning, setting off by default, no settings migration, `bot-game` counting by the first owner.
+- **In the browser:** after move 5 of a local game the board turns, nothing moves, Player 2 commands White and moves next.
+
+### Known issues and limits
+
+- **The bot's evaluation is short-sighted about the exchange.** It values the armies for whoever commands them now and only corrects this on the move just before an exchange. It does not weigh that material returns after another five moves. Expert, which searches deeper, sees some of this.
+- Games stored before this change cannot be replayed under the new rules. The hosted database held no games, no bot games and no players, so nothing is lost there. In the browser, unfinished local and bot games and unsent bot results saved before the change are ignored (their storage keys moved to version 2).
+- The hosted project and the live site still run the old rule until the migration, the two functions and the push are approved.
+
+### Remaining work
+
+With the owner's approval: apply the migration to the hosted database, deploy `game` and `bot-game`, push to `main` so the pipeline publishes the site, then repeat the live check.
+

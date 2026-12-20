@@ -9,7 +9,7 @@ import { create } from 'zustand';
 import type { HistoryEntry } from '../../game/session.ts';
 import { saveResult } from './results.ts';
 
-const KEY = 'chess-ish.bot-game.v1';
+const KEY = 'chess-ish.bot-game.v2';
 /** A longer pause between moves counts as this much playing time. */
 const LONGEST_PAUSE = 10 * 60 * 1000;
 

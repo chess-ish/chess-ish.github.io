@@ -52,7 +52,7 @@ Dependencies point one way: `web` uses `bot` and `engine`; Edge Functions use `e
 
 ```ts
 type Seat = 'A' | 'B';             // a person; never changes
-type Color = 'white' | 'black';    // changes on rotation
+type Color = 'white' | 'black';    // a piece's colour never changes; its owner does
 type Square = number;              // 0 = a1 ... 63 = h8
 
 interface Piece {
@@ -81,8 +81,8 @@ interface GameState {
 interface Move { from: Square; to: Square; promotion?: 'queen' | 'rook' | 'bishop' | 'knight' }
 ```
 
-- **Seat and colour are separate.** Turns, clocks, results and castling rights belong to seats, so a rotation cannot mix up the players.
-- **Rotation is atomic.** One pure function builds the board, colours and seats together and returns a complete new state.
+- **Seat and colour are separate.** Turns, clocks and results belong to seats, so an exchange of sides cannot mix up the players. Each piece has an owner (a seat) and a colour; the exchange changes owners and seats' colours, never piece colours or squares.
+- **The exchange is atomic.** One pure function (`rotate` in `rotation.ts`) hands over pieces, colours and castling rights together and returns a complete new state.
 - **Frozen pieces are not stored.** `frozenSquares(state)` calculates them, so they cannot go stale or differ between clients.
 - **Colour is stored on pieces** although it follows from the owner. It makes the transformation real, and an invariant test checks both agree.
 
@@ -173,7 +173,7 @@ The bot runs in a Web Worker and searches with alpha-beta, iterative deepening a
 - **Its own board.** `position.ts` changes one position in place, because the engine's immutable states are too slow for a search. Tests compare its moves, results and repetitions with the engine's, and the engine still judges every move that is played.
 - It understands Sentinel moves, freezing, disabled pieces and upcoming events.
 - It receives only public state. Before a future random disable, it adds the average cost over all pieces that could be chosen, so it cannot know the outcome early.
-- Rotation is strategically neutral (RULES.md 3.3), so the search works from the seats' perspective and skips transforming the board.
+- The bot's position stores pieces by colour and tracks which seat plays White. At an exchange the same colour moves again; the search keeps alternating players, and just before an exchange it counts the material on the board for the opponent, who is about to receive it. It never tries a null move there, and it refuses check before an exchange unless it mates, as the engine does.
 - **Draws.** The bot counts a draw as half a pawn worse than equality. Without this, careful bots repeat moves with the Sentinel in most games.
 
 | Level | Looks ahead | Positions at most | Judges | Random error |
@@ -240,7 +240,7 @@ A finished game first goes into a waiting list in the browser, so a lost connect
 **Rules for every screen**
 
 - On wide screens the board sits beside a panel with players, clocks, status and history. On phones the board takes the full width with the panel below.
-- The player always sees countdowns: moves until rotation, moves until a disable, and turns left on a disabled piece.
+- The player always sees countdowns: moves until the sides swap, moves until a disable, and turns left on a disabled piece.
 - Frozen, disabled and check states differ in shape or icon as well as colour.
 - Trying to move a blocked piece explains why.
 - Every square is reachable by keyboard, and moves are announced to screen readers.
@@ -254,7 +254,7 @@ A finished game first goes into a waiting list in the browser, so a lost connect
 | Check | Red glow under the king |
 | Lost | The king of the player who lost falls over |
 
-**The turn:** the page shows the new position at once. `turnBoard.ts` then animates from its upside-down image, which is the old position, so the state of the game never waits for an animation. `change.ts` compares two positions and decides whether a turn is animated. Clicks are ignored until the board has stopped. With "Keep my pieces at the bottom" the view turns along, so pieces only change colour.
+**The turn:** the page shows the new position at once. `turnBoard.ts` then animates from its upside-down image, which is the old position, so the state of the game never waits for an animation. `change.ts` compares two positions and decides whether a turn is animated. Clicks are ignored until the board has stopped. The board turns only when the view changes sides: with "Keep my pieces at the bottom", on by default, at every exchange of sides. Switched off, the board never turns and only the owners change.
 
 **Sound:** `game/sound.ts` computes all sounds with Web Audio. `cuesFor` chooses them from the events of a move.
 

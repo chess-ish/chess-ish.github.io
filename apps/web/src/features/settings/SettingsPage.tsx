@@ -7,11 +7,11 @@ const OPTIONS: readonly { key: Exclude<keyof Settings, 'volume'>; label: string;
   {
     key: 'followPieces',
     label: 'Keep my pieces at the bottom',
-    help: 'The view turns together with the board, so after a rotation pieces stay in place and only change colour.',
+    help: 'The board turns each time the players exchange sides, so the army you command is always at the bottom. Off, White stays at the bottom for the player who started with it.',
   },
   { key: 'showLegalMoves', label: 'Show legal moves', help: 'Mark where the selected piece can go.' },
   { key: 'showCoordinates', label: 'Show coordinates', help: 'Letters and numbers along the edge of the board.' },
-  { key: 'sound', label: 'Sounds', help: 'Hear moves, captures, turns of the board, freezing and check.' },
+  { key: 'sound', label: 'Sounds', help: 'Hear moves, captures, exchanges of sides, freezing and check.' },
 ];
 
 export function SettingsPage() {

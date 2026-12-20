@@ -6,7 +6,8 @@ import { create } from 'zustand';
 import { secureRandom } from '@chess-ish/engine/secure';
 import type { HistoryEntry } from '../../game/session.ts';
 
-const KEY = 'chess-ish.local-game.v1';
+// Version 2: the exchange of armies changed the rules, so games saved before are not resumed.
+const KEY = 'chess-ish.local-game.v2';
 
 type Ending = { readonly type: 'resign'; readonly seat: Seat } | { readonly type: 'draw' };
 

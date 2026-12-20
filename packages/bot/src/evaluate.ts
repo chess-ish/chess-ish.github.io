@@ -13,7 +13,7 @@ const PASSED = [0, 5, 10, 20, 40, 75, 120, 0];
 const MOBILITY = [0, 0, 4, 4, 2, 1, 0, 0];
 
 const pawnsOnFile = [new Uint8Array(10), new Uint8Array(10)] as const;
-/** Furthest advanced and least advanced pawn per file, as ranks seen from seat A. */
+/** Furthest advanced and least advanced pawn per file, as ranks seen from White. */
 const highest = [new Int8Array(10), new Int8Array(10)] as const;
 const lowest = [new Int8Array(10), new Int8Array(10)] as const;
 
@@ -24,11 +24,11 @@ export function evaluateSimply(p: Position): number {
   return Math.round(p.turn === 0 ? score : -score);
 }
 
-/** How good the position is for the seat to move, in hundredths of a pawn. */
+/** How good the position is for the colour to move, in hundredths of a pawn. */
 export function evaluate(p: Position): number {
   const { board } = p;
   const phase = Math.min(24, p.phase);
-  let score = 0; // both phases, from seat A's side
+  let score = 0; // both phases, from White's side
   let middlegame = 0;
   let endgame = 0;
   for (const seat of [0, 1] as const) {

@@ -5,7 +5,7 @@ import { Position } from '../src/position.ts';
 import { randomGames, seeded, text } from './helpers.ts';
 
 const FIELDS = [
-  'turn', 'ply', 'rights', 'enPassant', 'halfmoves', 'sentinel', 'active', 'disabled',
+  'turn', 'swapped', 'ply', 'rights', 'enPassant', 'halfmoves', 'sentinel', 'active', 'disabled',
   'disabledLeft', 'lo', 'hi', 'mg', 'eg', 'phase',
 ] as const;
 const snapshot = (p: Position) => [String(p.board), String(p.kings), ...FIELDS.map((f) => p[f])];

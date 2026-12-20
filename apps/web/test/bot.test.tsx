@@ -103,8 +103,8 @@ describe('bot games', () => {
     useBotGame.setState({ game: loaded });
     open();
     await answered(2);
-    const damaged = JSON.stringify({ ...JSON.parse(localStorage.getItem('chess-ish.bot-game.v1')!), record: { sentinelSquare: 27, moves: [{ move: { from: 0, to: 63 } }] } });
-    localStorage.setItem('chess-ish.bot-game.v1', damaged);
+    const damaged = JSON.stringify({ ...JSON.parse(localStorage.getItem('chess-ish.bot-game.v2')!), record: { sentinelSquare: 27, moves: [{ move: { from: 0, to: 63 } }] } });
+    localStorage.setItem('chess-ish.bot-game.v2', damaged);
     expect(loadBotGame(localStorage)).toBeNull();
   });
 
@@ -152,7 +152,7 @@ describe('saving results', () => {
     const [name, options] = invoke.mock.calls[0]!;
     expect(name).toBe('bot-game');
     expect(options!.body).toMatchObject({ resigned: false, record: { moves: { length: 4 } } });
-    expect(localStorage.getItem('chess-ish.bot-results.v1')).toBe('[]');
+    expect(localStorage.getItem('chess-ish.bot-results.v2')).toBe('[]');
   });
 
   it('keeps a result that could not be sent, even when a new game begins', async () => {
@@ -163,10 +163,10 @@ describe('saving results', () => {
     await screen.findByText(/could not be saved yet/);
     const { id } = useBotGame.getState().game!;
     await user.click(screen.getByRole('button', { name: 'New game' }));
-    expect(localStorage.getItem('chess-ish.bot-results.v1')).toContain(id);
+    expect(localStorage.getItem('chess-ish.bot-results.v2')).toContain(id);
     open();
     await vi.waitFor(() => expect(useDeliveries.getState()[id]).toBe('saved'));
-    expect(localStorage.getItem('chess-ish.bot-results.v1')).toBe('[]');
+    expect(localStorage.getItem('chess-ish.bot-results.v2')).toBe('[]');
   });
 
   it.each([[422, 'refused'], [429, 'waiting'], [401, 'waiting'], [500, 'waiting']])(
@@ -177,7 +177,7 @@ describe('saving results', () => {
       await lose(user);
       const { id } = useBotGame.getState().game!;
       await vi.waitFor(() => expect(useDeliveries.getState()[id]).toBe(delivery));
-      expect(localStorage.getItem('chess-ish.bot-results.v1')!.includes(id)).toBe(delivery === 'waiting');
+      expect(localStorage.getItem('chess-ish.bot-results.v2')!.includes(id)).toBe(delivery === 'waiting');
     });
 
   it('sends nothing for a visitor or for another account', async () => {
@@ -185,7 +185,7 @@ describe('saving results', () => {
     await lose(user);
     expect(screen.getByText(/Played without an account/)).toBeTruthy();
     useAccount.setState({ status: 'signedIn', profile });
-    localStorage.setItem('chess-ish.bot-results.v1', JSON.stringify([{ player: 'user-2', result: { id: 'x' } }]));
+    localStorage.setItem('chess-ish.bot-results.v2', JSON.stringify([{ player: 'user-2', result: { id: 'x' } }]));
     open();
     await Promise.resolve();
     expect(invoke).not.toHaveBeenCalled();

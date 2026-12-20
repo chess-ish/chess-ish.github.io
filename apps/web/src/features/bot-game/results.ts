@@ -4,7 +4,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { supabase } from '../../services/supabase.ts';
 
-const KEY = 'chess-ish.bot-results.v1';
+const KEY = 'chess-ish.bot-results.v2';
 
 /** A finished game, as the "bot-game" function expects it. */
 export interface BotResult {

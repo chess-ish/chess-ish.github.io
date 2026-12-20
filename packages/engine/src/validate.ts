@@ -31,7 +31,7 @@ const END_REASONS: Readonly<Record<EndReason, 'win' | 'draw' | 'either'>> = {
   checkmate: 'win', resignation: 'win', abandonment: 'win', timeout: 'either',
   stalemate: 'draw', dead_position: 'draw', fifty_move: 'draw', repetition: 'draw', agreement: 'draw',
 };
-/** These end the game before a due rotation takes place. */
+/** These end the game before a due exchange of sides takes place. */
 const ENDS_BEFORE_ROTATION: readonly EndReason[] =
   ['checkmate', 'stalemate', 'dead_position', 'fifty_move'];
 
@@ -49,8 +49,8 @@ function checkPiece(value: unknown): asserts value is Piece {
   require(isObject(value), 'malformed piece');
   const original = typeof value.id === 'string' ? ALL_PIECES.get(value.id) : undefined;
   require(original !== undefined, `unknown piece ${String(value.id)}`);
-  require(value.owner === original.owner, `${original.id} has the wrong owner`);
-  require(value.color === 'white' || value.color === 'black', `${original.id} has no colour`);
+  require(isSeat(value.owner), `${original.id} has no owner`);
+  require(value.color === original.color, `${original.id} has the wrong colour`);
   const promoted = original.type === 'pawn' && PROMOTED.includes(value.type as string);
   require(value.type === original.type || promoted, `${original.id} has the wrong type`);
 }
@@ -108,7 +108,7 @@ function checkInvariants(state: GameState): void {
   require(all.length === 32 && new Set(all.map((p) => p.id)).size === 32, 'pieces missing or duplicated');
   require(board.filter((o) => o === 'sentinel').length === 1, 'there must be exactly one Sentinel');
   require(!state.captured.some((p) => p.type === 'king'), 'a king was captured');
-  require(all.every((p) => p.color === colorOf(state, p.owner)), 'a piece has the wrong colour');
+  require(all.every((p) => p.color === colorOf(state, p.owner)), 'a piece has the wrong owner');
   require(
     board.every((p, s) => !isPiece(p) || p.type !== 'pawn' || (rankOf(s) > 0 && rankOf(s) < 7)),
     'a pawn stands on the last rank',
@@ -117,7 +117,9 @@ function checkInvariants(state: GameState): void {
   const boundary = ply > 0 && ply % 5 === 0;
   const unrotated = boundary && outcome !== null && ENDS_BEFORE_ROTATION.includes(outcome.reason);
   const rotations = Math.floor(ply / 5) - Number(unrotated);
-  require(state.seats.white === (rotations % 2 === 0 ? 'A' : 'B'), 'colours do not match the move count');
+  // A stalemate may also come right after the exchange (RULES.md 3.2).
+  const either = boundary && outcome?.reason === 'stalemate';
+  require(either || state.seats.white === (rotations % 2 === 0 ? 'A' : 'B'), 'colours do not match the move count');
   require(state.turn === (ply % 2 === 0 ? 'A' : 'B'), 'turn does not match the move count');
   require(!isInCheck(state, opponent(state.turn)), 'the player who just moved is in check');
 
@@ -152,11 +154,13 @@ function checkInvariants(state: GameState): void {
 
 function checkCastling(state: GameState, seat: Seat, side: CastleSide): void {
   const { kingFrom, rookFrom } = castlingSquares(state, seat, side);
+  const first = colorOf(state, seat) === 'white' ? 'A' : 'B';
   const king = state.board[kingFrom];
   const rook = state.board[rookFrom];
   require(
-    isPiece(king) && king.id === `${seat}-king-e` &&
-      isPiece(rook) && rook.id === `${seat}-rook-${side === 'short' ? 'h' : 'a'}`,
+    // Ids start with the first owner of the army, which is White's for seat A.
+    isPiece(king) && king.id === `${first}-king-e` &&
+      isPiece(rook) && rook.id === `${first}-rook-${side === 'short' ? 'h' : 'a'}`,
     'castling right without king and rook at home',
   );
 }

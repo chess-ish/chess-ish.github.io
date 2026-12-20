@@ -74,8 +74,10 @@ export const K_EN_PASSANT = 1041;
 export const K_ACTIVE = 1105;
 export const K_DISABLED = 1106; // movesLeft * 64 + square, movesLeft 1 or 2
 export const K_PLY = 1298;
-export const KEY_LO = numbers(1318);
-export const KEY_HI = numbers(1318);
+/** Seat B plays White. */
+export const K_SWAPPED = 1318;
+export const KEY_LO = numbers(1319);
+export const KEY_HI = numbers(1319);
 
 // ---------- piece values ----------
 
@@ -85,7 +87,7 @@ export const VALUE_EG = [0, 110, 300, 320, 530, 960, 0, 0];
 /** How much each type counts towards "middlegame"; 24 at the start. */
 export const PHASE = [0, 0, 1, 1, 2, 4, 0, 0];
 
-/** Value of each piece on each square, positive for A and negative for B. */
+/** Value of each piece on each square, positive for White and negative for Black. */
 export const SCORE_MG = new Int16Array(1024);
 export const SCORE_EG = new Int16Array(1024);
 

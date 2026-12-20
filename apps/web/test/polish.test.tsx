@@ -1,4 +1,4 @@
-import { applyMove, createGame, parseSquare, rotateSquare } from '@chess-ish/engine';
+import { applyMove, createGame, parseSquare } from '@chess-ish/engine';
 import type { GameEvent, GameState, MoveResult } from '@chess-ish/engine';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -123,34 +123,34 @@ describe('what the board animates', () => {
   const four = steps[3]!.state;
   const five = steps[4]!.state;
 
-  it('turns after the fifth move, with every figure starting from its old place', () => {
-    const shown = nextShown(firstShown(four, false), five, false);
+  it('turns when the view follows the player across the exchange, with every figure starting from its old place', () => {
+    const shown = nextShown(firstShown(four, false), five, true);
     expect(shown.turned).toBe(true);
-    expect(shown.from.get('sentinel')).toBe(rotateSquare(sq('d4')));
-    expect(shown.from.get('A-pawn-c')).toBe(rotateSquare(sq('c2')));
+    expect(shown.from.get('sentinel')).toBe(sq('d4'));
+    expect(shown.from.get('A-pawn-c')).toBe(sq('c2'));
   });
-  it('does not turn when the view turns along, or on other moves', () => {
-    expect(nextShown(firstShown(four, false), five, true).turned).toBe(false);
+  it('does not turn when the view stays, or on other moves', () => {
+    expect(nextShown(firstShown(four, false), five, false).turned).toBe(false);
     expect(nextShown(firstShown(steps[2]!.state, false), four, false).turned).toBe(false);
   });
   it('does not turn when moves are skipped or taken back', () => {
-    expect(nextShown(firstShown(steps[2]!.state, false), five, false).turned).toBe(false);
-    expect(nextShown(firstShown(five, false), four, false).turned).toBe(false);
+    expect(nextShown(firstShown(steps[2]!.state, false), five, true).turned).toBe(false);
+    expect(nextShown(firstShown(five, true), four, false).turned).toBe(false);
   });
   it('shows the captured piece where it stood, also when the board turns', () => {
     const quiet = play('e2e4 d7d5 e4d5');
     expect(nextShown(firstShown(quiet[1]!.state, false), quiet[2]!.state, false).captured)
       .toMatchObject({ square: sq('d5'), piece: { owner: 'B', type: 'pawn' } });
     const turning = play('e2e4 d7d5 a2a3 a7a6 e4d5');
-    expect(nextShown(firstShown(turning[3]!.state, false), turning[4]!.state, false).captured!.square)
-      .toBe(rotateSquare(sq('d5')));
+    expect(nextShown(firstShown(turning[3]!.state, false), turning[4]!.state, true))
+      .toMatchObject({ turned: true, captured: { square: sq('d5') } });
     expect(nextShown(firstShown(four, false), five, false).captured).toBeNull();
   });
 
   describe('in the browser', () => {
-    const board = (state: GameState) => (
+    const board = (state: GameState, flipped = false) => (
       <Board
-        state={state} flipped={false} interactive lastMove={[]} showLegalMoves showCoordinates
+        state={state} flipped={flipped} interactive lastMove={[]} showLegalMoves showCoordinates
         onMove={() => {}} onMessage={() => {}}
       />
     );
@@ -163,14 +163,14 @@ describe('what the board animates', () => {
 
     it('moves the board and blocks clicks while it turns', () => {
       const { rerender } = render(board(four));
-      rerender(board(five));
+      rerender(board(five, true));
       expect(animate).toHaveBeenCalled();
       expect(screen.getByRole('grid').style.pointerEvents).toBe('none');
     });
     it('stays still for people who prefer less motion', () => {
       vi.stubGlobal('matchMedia', () => ({ matches: true }));
       const { rerender } = render(board(four));
-      rerender(board(five));
+      rerender(board(five, true));
       expect(animate).not.toHaveBeenCalled();
       expect(screen.getByRole('grid').style.pointerEvents).toBe('');
     });
@@ -216,7 +216,7 @@ describe('fallen figures', () => {
     expect(fallen(play('f2f3 e7e6 g2g4')[2]!.state)).toEqual([]);
   });
   it('a disabled piece lies down', () => {
-    const { state } = play(`${FIVE} a2a3 a7a6 b2b3 b7b6 c2c3`).at(-1)!;
+    const { state } = play(`${FIVE} d2d3 c7c6 e2e3 d7d6 f2f3`).at(-1)!;
     expect(fallen(state)).toEqual([state.disabled!.pieceId]);
   });
 });
