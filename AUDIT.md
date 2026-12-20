@@ -15,7 +15,7 @@
 | 8. Tutorial and statistics | Approved 2026-12-20 |
 | 9. Graphics and visual polish | Approved 2026-12-20 |
 | 10. Testing and quality assurance | Approved 2026-12-20 |
-| 11. Deployment | **Complete, waiting for approval** |
+| 11. Deployment | Approved 2026-12-20 |
 
 ---
 
@@ -646,4 +646,4 @@ Read without changing anything, except for 12 refused login attempts that were c
 
 ### Remaining work
 
-None in the plan. Phase 11 waits for approval.
+None. All phases of the plan are approved.
