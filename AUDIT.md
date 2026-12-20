@@ -8,14 +8,14 @@
 | 2. Chess engine | Approved 2026-12-19, subject to the disable correction, which is done and verified |
 | 3. Frontend foundation | Approved 2026-12-19 |
 | 4. Accounts and database | Approved 2026-12-19 |
-| 5. Multiplayer | Approved 2026-12-19. Hosted play not yet proven. |
+| 5. Multiplayer | Approved 2026-12-19. Hosted play proven in Phase 11. |
 | Hosted Supabase | Deployed, including bot-game saving. Sign-in proven, as reported by the project owner. |
 | 6. Bot | Approved 2026-12-19 |
 | 7. Friends | Approved |
 | 8. Tutorial and statistics | Approved 2026-12-20 |
 | 9. Graphics and visual polish | Approved 2026-12-20 |
 | 10. Testing and quality assurance | Approved 2026-12-20 |
-| 11. Deployment | **Published. Waiting for the owner's check with accounts, and for approval** |
+| 11. Deployment | **Complete, waiting for approval** |
 
 ---
 
@@ -617,7 +617,7 @@ The app is published at **https://chess-ish.github.io**.
 | Supabase production settings | Checked, nothing had to be changed. See below |
 | Deployment documentation | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), with the limits of the free plans |
 | Production build | Built by the pipeline. No secret in the published script, source files are not served |
-| Test of the deployed app | Done without an account. **With accounts: prepared, to be run by the owner** |
+| Test of the deployed app | Done, without and with accounts |
 
 ### Hosted project
 
@@ -634,11 +634,11 @@ Read without changing anything, except for 12 refused login attempts that were c
 - **Live site, five browser profiles:** 23 of 23. Local game with promotion and mate, dragging, tutorial, 12 pages for accessibility and size, refusal of foreign scripts.
 - **Live site, by script:** Easy and Expert answer within 0.8 seconds. The page reaches the hosted functions and no other server. A registration with a reserved name is refused with the right message.
 - **Live site, simulated slow phone:** the menu appears after 1.6 seconds.
-- **Check with accounts:** passed against the local stack, including the deletion of its accounts. Not yet run on the live site.
+- **Live site with accounts:** passed, run and reported by the owner on 2026-12-20. Two temporary players, one on a desktop and one on a phone profile, registered, logged in, became friends, played up to 12 moves with both boards compared with the server, and saved a bot game. Afterwards a read-only query showed two counted registrations and no account or game left behind.
 
 ### Known issues and limits
 
-- **Registration, login, friends, online play and statistics are not proven on the live site.** This needs real accounts there, so the owner starts it: `node scripts/setup-hosted.mjs live`.
+- On the live site, password recovery, random matchmaking and lost connections were not tried. They are tested against the local stack only. Both players of the live check ran on one computer.
 - **Supabase pauses free projects after about a week with little activity.** An email warns before. Local games, the bot and the tutorial keep working, the rest does not.
 - In the first pipeline run, one test waited in vain for a live message. Repeating the same job passed, and the cause was not found. The tests now wait for a first message, and the pipeline shows the server logs after a failure. The app itself checks the game every ten seconds, so a lost message delays a move but does not lose it.
 - Database and functions are deployed by hand, so that no secret with full access is stored in GitHub.
@@ -646,4 +646,4 @@ Read without changing anything, except for 12 refused login attempts that were c
 
 ### Remaining work
 
-The check with accounts, then approval.
+None in the plan. Phase 11 waits for approval.
