@@ -73,6 +73,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # The other browsers are tested on a computer: npm run test:e2e
       - run: npm run test:e2e -- --project=chromium --project=android
+      - name: Show what the servers logged
+        if: failure()
+        run: |
+          docker logs supabase_realtime_chess-ish 2>&1 | tail -150
+          docker logs supabase_edge_runtime_chess-ish 2>&1 | tail -50
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
