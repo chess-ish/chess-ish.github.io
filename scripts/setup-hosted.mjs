@@ -98,7 +98,7 @@ async function live() {
   // The key is handed over in memory. It prepares nothing in the app: the test
   // reads the server's position with it and deletes its own accounts.
   const { status } = spawnSync('npx', ['--no-install', 'playwright', 'test',
-    '--config', 'playwright.live.config.ts', '--project', 'chromium', 'live.spec.ts'], {
+    '--config', 'playwright.live.config.ts', '--project=chromium', 'live.spec.ts'], {
     stdio: 'inherit', env: { ...process.env, SUPABASE_URL: url, SUPABASE_SECRET_KEY: admin.supabaseKey },
   });
   if (status !== 0) throw new Error('The check on the published site failed, see above.');
