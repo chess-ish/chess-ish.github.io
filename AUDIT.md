@@ -13,8 +13,9 @@
 | 6. Bot | Approved 2026-12-19 |
 | 7. Friends | Approved |
 | 8. Tutorial and statistics | Approved 2026-12-20 |
-| 9. Graphics and visual polish | **Complete, waiting for approval** |
-| 10 and 11 | Not started |
+| 9. Graphics and visual polish | Approved 2026-12-20 |
+| 10. Testing and quality assurance | **Complete, waiting for approval** |
+| 11. Deployment | Not started |
 
 ---
 
@@ -532,3 +533,71 @@ Final run: type checks, lint and build pass. **Engine 127 of 127, bot 21 of 21, 
 ### Remaining work
 
 Phases 10 and 11. Phase 10 (testing and quality assurance) starts only after explicit approval.
+
+---
+
+## Phase 10: Testing and quality assurance (2026-12-20)
+
+### Completed
+
+| Spec item | How |
+|---|---|
+| Game mechanics | 127 engine tests, and whole games played through the interface |
+| Multiplayer synchronization | Two players in separate windows. After every move, both boards and move lists are compared with the server |
+| Authentication | Register, reload, log out, wrong password, recover with a code, change the password, log in |
+| Database permissions | 94 backend tests. One of them lists every right that browsers have |
+| Friends | Search, request, accept, online status, invitation, game |
+| Bot | 21 tests, 80 games between levels, one game played, saved and listed in each browser |
+| Reconnection | Connection cut while waiting and while moving, then a reload on both sides |
+| Layouts | 18 page visits per browser. On desktop each at seven sizes from 320x568 to 1920x1080 |
+| Security and performance review | Below |
+
+The browser tests are new (`e2e`, `npm run test:e2e`). They use the production build against the local backend, in Chromium, Firefox, WebKit, and as an Android phone and an iPhone.
+
+### Test results
+
+Final run: type checks, lint and build pass. **Engine 127 of 127, bot 21 of 21, web 139 of 139, backend 94 of 94, browsers 68 of 68.** Two further browser tests are skipped: dragging cannot be simulated on the two phone profiles.
+
+- **Bot:** medium scored 96% against easy, hard 95% against medium, 40 games each, no illegal move.
+- **Planted faults:** all six opened database rights were caught. In the app, two kinds of fault were missed at first. The browser tests now also compare the move list and require moves to arrive live. The other missed fault was in a value nothing reads, which was removed. Faults that only broke the build were replaced and tried again.
+
+### Found and fixed
+
+- After a computer had slept, the clocks shown could be wrong until the next move. The times are now loaded again on waking.
+- The Content Security Policy promised in ARCHITECTURE.md did not exist. The built page has it now, and a test proves that a foreign script is refused.
+
+No error was found in the rules, the accounts, the friends or the synchronization.
+
+### Security review
+
+All server functions, database functions and access rules were read again.
+
+- Visitors have no rights at all. Players can write only their figure and their settings. Every table has row level security.
+- **The hosted project has exactly the same rights as the tested local one.** Checked with a read-only query.
+- `npm audit` reports no known weakness. The built files contain no secret.
+- The longest of 399 random games (653 moves) is checked by the server in 16 ms, so long games cannot be used to slow it down.
+
+### Performance review
+
+Measured in Chromium, simulating a phone with a four times slower processor on a slow mobile connection.
+
+| What | Result |
+|---|---|
+| Menu visible | 1.5 seconds |
+| Total download | 266 kB |
+| Frames per second while the board turns | 60, none longer than 27 ms |
+
+The menu runs at 60 frames per second in all three engines. The script stays one file, because splitting it would not bring a noticeable gain.
+
+### Known issues and limits
+
+- **No real phone was used.** The phone profiles imitate size and touch in desktop engines. Playwright's WebKit is close to Safari, but is not Safari.
+- **The sounds still need a person's ear.**
+- **Address limits on the hosted project are not proven.** If its gateway passes on an address the visitor can fake, only the limit per username protects against guessing. To be checked in Phase 11.
+- No full game has been played on the hosted project yet. That is part of Phase 11.
+- The policy cannot stop other sites from showing the app in a frame. That needs a header, which GitHub Pages cannot send.
+- The browser tests clear the attempt limits of the local database, so they must not run together with the backend tests.
+
+### Remaining work
+
+Phase 11 (deployment), which starts only after explicit approval.

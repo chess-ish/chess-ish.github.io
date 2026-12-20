@@ -212,7 +212,8 @@ A finished game first goes into a waiting list in the browser, so a lost connect
 | Changing own rating or statistics | Column-level grants; only server transactions write them |
 | Password guessing | Argon2id. Per 15 minutes: 10 attempts per hashed IP, 50 per username |
 | Leaked secrets | Secrets exist only in Supabase and GitHub settings; CI scans the built files |
-| Script injection | React escaping, strict username format, Content Security Policy |
+| Script injection | React escaping, strict username format, Content Security Policy in the built page (`vite.config.ts`): scripts only from its own address, connections only to its own backend |
+| A new table or function left open by accident | `supabase/tests/privileges.sql` lists every right of browsers; a test compares it with a fixed list |
 
 `.env.example` contains only `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. Both are public by design; RLS provides the protection.
 

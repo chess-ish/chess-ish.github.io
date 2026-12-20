@@ -41,7 +41,7 @@ interface BotGameStore {
 }
 
 const entry = ({ before, move, state, events }: ReplayStep): HistoryEntry => ({
-  ply: state.ply, seat: before.turn, move, events, notation: moveNotation(before, move, state),
+  ply: state.ply, move, events, notation: moveNotation(before, move, state),
 });
 
 /** Rebuilds the game from its moves. A damaged save is ignored. */

@@ -5,7 +5,7 @@ import { createStore } from 'zustand/vanilla';
 import type { StoreApi } from 'zustand/vanilla';
 import type { HistoryEntry } from '../../game/session.ts';
 import { errorText, RefusedError } from './api.ts';
-import type { GameCommand, GameServer, MoveRequest, Snapshot, StoredMove } from './api.ts';
+import type { GameCommand, GameServer, MoveRequest, Snapshot } from './api.ts';
 
 const HEARTBEAT = 10_000;
 /** Used while live messages or requests do not get through. */
@@ -39,9 +39,6 @@ export interface OnlineGameControl {
   command(name: GameCommand): Promise<void>;
 }
 
-/** Seat A makes the odd moves. */
-const toEntry = (m: StoredMove): HistoryEntry => ({ ...m, seat: m.ply % 2 === 1 ? 'A' : 'B' });
-
 export const seatOf = (game: Snapshot, userId: string | null): Seat =>
   game.players.B.id === userId ? 'B' : 'A';
 
@@ -56,7 +53,7 @@ export function preview(state: GameState, move: Move): Pick<PendingMove, 'state'
   return {
     state: next,
     entry: {
-      ply: next.ply, seat: state.turn, move, notation: moveNotation(state, move, next),
+      ply: next.ply, move, notation: moveNotation(state, move, next),
       events: result.events.filter((e) => !random || !['disabled', 'disableSkipped', 'ended'].includes(e.type)),
     },
   };
@@ -83,8 +80,8 @@ export function createOnlineGame(server: GameServer, userId: string): OnlineGame
     const { game: current, history: known, pending } = get();
     if (!running || (current && game.version < current.version)) return;
     let history = known;
-    if (game.moves) history = game.moves.map(toEntry);
-    else if (game.move?.ply === known.length + 1) history = [...known, toEntry(game.move)];
+    if (game.moves) history = game.moves;
+    else if (game.move?.ply === known.length + 1) history = [...known, game.move];
     if (history.length !== game.state.ply) {
       void load(); // a message was missed
       return;
@@ -171,7 +168,12 @@ export function createOnlineGame(server: GameServer, userId: string): OnlineGame
         // Something may have happened before the connection stood.
         if (isLive) void load();
       });
-      const wake = (): void => { if (document.visibilityState === 'visible') void beat(); };
+      // A sleeping computer may stop this page's clock, so the times are loaded again as well.
+      const wake = (): void => {
+        if (document.visibilityState !== 'visible') return;
+        void load();
+        void beat();
+      };
       document.addEventListener('visibilitychange', wake);
       window.addEventListener('online', wake);
       void load();

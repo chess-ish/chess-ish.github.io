@@ -37,7 +37,7 @@ export function rebuild(record: GameRecord, outcome: Outcome | null): Pick<Saved
   const states: GameState[] = [replay({ ...record, moves: [] })];
   replay(record, ({ before, move, state, events }) => {
     states.push(state);
-    history.push({ ply: state.ply, seat: before.turn, move, events, notation: moveNotation(before, move, state) });
+    history.push({ ply: state.ply, move, events, notation: moveNotation(before, move, state) });
   });
   states.push({ ...states.pop()!, outcome });
   return { states, history };

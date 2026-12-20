@@ -2,7 +2,6 @@ import type { GameEvent, GameState, Move, Seat } from '@chess-ish/engine';
 
 export interface HistoryEntry {
   readonly ply: number;
-  readonly seat: Seat;
   readonly move: Move;
   readonly notation: string;
   readonly events: readonly GameEvent[];

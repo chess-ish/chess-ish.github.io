@@ -88,7 +88,7 @@ describe('keeping in step with the server', () => {
     expect(get().game?.state.ply).toBe(0);
     await settle();
     expect(get()).toMatchObject({ pending: null, game: { state: { ply: 1 } } });
-    expect(get().history.map((h) => [h.notation, h.seat])).toEqual([['a3', 'A']]);
+    expect(get().history.map((h) => h.notation)).toEqual(['a3']);
   });
 
   it('ignores moves out of turn and while one is on its way', async () => {
@@ -155,6 +155,15 @@ describe('keeping in step with the server', () => {
     server.online = true;
     await vi.advanceTimersByTimeAsync(3_000);
     expect(get()).toMatchObject({ connected: true, game: { state: { ply: 1 } } });
+  });
+
+  it('shows the right time after the computer has slept', async () => {
+    const { get } = await join();
+    // Nothing has happened in the game, but the server's clock went on.
+    server.clocks = { A: 200_000, B: 600_000 };
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+    expect(get().game?.clocks.A).toBe(200_000);
   });
 
   it('opens a game as soon as a connection exists', async () => {

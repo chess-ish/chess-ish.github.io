@@ -75,7 +75,7 @@ export const useLocalGame = create<LocalGameStore>()((set, get) => {
       if (!game) return;
       const { state, events } = applyMove(game.state, move, secureRandom);
       const entry: HistoryEntry = {
-        ply: state.ply, seat: game.state.turn, move, events,
+        ply: state.ply, move, events,
         notation: moveNotation(game.state, move, state),
       };
       update({

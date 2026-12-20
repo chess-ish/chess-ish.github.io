@@ -13,14 +13,17 @@
     "dev": "npm run dev --workspace @chess-ish/web",
     "build": "npm run build --workspace @chess-ish/web",
     "lint": "oxlint --deny-warnings",
-    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p supabase/tests/tsconfig.json",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p supabase/tests/tsconfig.json && tsc -p e2e/tsconfig.json",
     "test": "npm run test --workspaces --if-present",
     "backend:start": "node scripts/setup-local.mjs keys && supabase start -x studio,imgproxy,storage-api,logflare,vector,postgres-meta,supavisor && node scripts/setup-local.mjs app",
     "backend:stop": "supabase stop",
     "backend:reset": "supabase db reset && node scripts/setup-local.mjs app",
-    "test:backend": "deno check --config supabase/functions/identity/deno.json supabase/functions/identity/index.ts && deno check --config supabase/functions/game/deno.json supabase/functions/game/index.ts && deno check --config supabase/functions/bot-game/deno.json supabase/functions/bot-game/index.ts && vitest run --config supabase/tests/vitest.config.ts"
+    "test:backend": "deno check --config supabase/functions/identity/deno.json supabase/functions/identity/index.ts && deno check --config supabase/functions/game/deno.json supabase/functions/game/index.ts && deno check --config supabase/functions/bot-game/deno.json supabase/functions/bot-game/index.ts && vitest run --config supabase/tests/vitest.config.ts",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
     "@vitest/coverage-v8": "5.1.2",
     "oxlint": "1.98.0",
