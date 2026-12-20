@@ -5,10 +5,12 @@
  *   node scripts/setup-hosted.mjs key       create the signing key file
  *   node scripts/setup-hosted.mjs provider  register the provider
  *   node scripts/setup-hosted.mjs verify    prove sign-in with a temporary account
+ *   node scripts/setup-hosted.mjs live      play on the published site with two temporary accounts
  *
- * The last two ask for the project's secret key. It is not shown, stored or logged.
+ * The last three ask for the project's secret key. It is not shown, stored or logged.
  */
 import { createClient } from '@supabase/supabase-js';
+import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
@@ -91,7 +93,18 @@ async function verify() {
   console.log(deleteError ? `Please delete the test account ${username} yourself.` : 'The temporary account was deleted.');
 }
 
-const commands = { key: createKey, provider: registerProvider, verify };
+async function live() {
+  const { url, admin } = await connect();
+  // The key is handed over in memory. It prepares nothing in the app: the test
+  // reads the server's position with it and deletes its own accounts.
+  const { status } = spawnSync('npx', ['--no-install', 'playwright', 'test',
+    '--config', 'playwright.live.config.ts', '--project', 'chromium', 'live.spec.ts'], {
+    stdio: 'inherit', env: { ...process.env, SUPABASE_URL: url, SUPABASE_SECRET_KEY: admin.supabaseKey },
+  });
+  if (status !== 0) throw new Error('The check on the published site failed, see above.');
+}
+
+const commands = { key: createKey, provider: registerProvider, verify, live };
 const command = commands[process.argv[2]];
 if (!command) {
   console.error(`Usage: node scripts/setup-hosted.mjs ${Object.keys(commands).join('|')}`);

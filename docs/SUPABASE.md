@@ -20,7 +20,7 @@ This starts Supabase, creates a local signing key and writes `apps/web/.env.loca
 
 You enter every secret yourself. Never paste one into a chat, an issue or a commit.
 
-**Status on 2026-12-19:** steps 1 to 8 are done for the project `kwqilqqtxrwvkhoqflyc`, including all three functions. The friends migration (Phase 7) was applied on 2026-12-20. **The history migration (Phase 8) is not applied there yet:** repeat step 3.
+**Status on 2026-12-20:** steps 1 to 8 are done for the project `kwqilqqtxrwvkhoqflyc`. All six migrations are applied and all three functions are deployed.
 
 **1. Create a project** at [supabase.com](https://supabase.com/dashboard) and note its project ref (the first part of its URL).
 
@@ -81,7 +81,7 @@ node scripts/setup-hosted.mjs provider
 node scripts/setup-hosted.mjs verify
 ```
 
-**9. Point the app at the project.** Copy `.env.example` to `apps/web/.env.local` and fill in the URL and the *publishable* key. Both are public. `npm run backend:start` writes the local values back into this file.
+**9. Point the app at the project.** The published site takes both values from GitHub, see [Deployment](DEPLOYMENT.md). To use the hosted project during development, copy `.env.example` to `apps/web/.env.local` and fill in the URL and the *publishable* key. Both are public. `npm run backend:start` writes the local values back into this file.
 
 ## If the signing key leaks
 

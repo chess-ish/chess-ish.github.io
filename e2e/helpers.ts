@@ -4,7 +4,6 @@ import { parseSquare, squareName } from '@chess-ish/engine';
 import type { GameState, Move } from '@chess-ish/engine';
 import { execFileSync } from 'node:child_process';
 import { boardMarks, squareLabel } from '../apps/web/src/game/board/boardView.ts';
-import { newPlayer } from '../supabase/tests/local.ts';
 import type { Player } from '../supabase/tests/local.ts';
 
 export { expect };
@@ -37,6 +36,8 @@ export const test = base.extend<{ watch: (page: Page) => void; enter: Enter }>({
   enter: async ({ browser, watch }, provide) => {
     const windows: BrowserContext[] = [];
     await provide(async (path = '/') => {
+      // Only loaded when needed, because it requires the local backend.
+      const { newPlayer } = await import('../supabase/tests/local.ts');
       const player = await newPlayer();
       const { data } = await player.client.auth.getSession();
       const context = await browser.newContext();

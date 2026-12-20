@@ -2,9 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { newPlayer } from './local.ts';
 
 /**
- * A new Realtime server confirms subscriptions before it forwards messages from
- * the database; what is sent in between is lost. The app copes by checking the
- * game every ten seconds, but tests of delivery must start after this moment.
+ * Waits until a message from the database really arrives. On a new server, a
+ * delivery test once waited in vain, for a reason that was not found. The app
+ * copes with lost messages by checking the game every ten seconds.
  */
 export default async function warmUp(): Promise<void> {
   const { id, client } = await newPlayer();

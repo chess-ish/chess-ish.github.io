@@ -6,6 +6,8 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig({
   testDir: 'e2e',
+  // Only for the published site, see playwright.live.config.ts.
+  testIgnore: 'live.spec.ts',
   outputDir: 'node_modules/.cache/e2e',
   fullyParallel: true,
   // Every test opens up to two browser windows.

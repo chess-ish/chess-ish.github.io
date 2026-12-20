@@ -19,7 +19,8 @@
     "backend:stop": "supabase stop",
     "backend:reset": "supabase db reset && node scripts/setup-local.mjs app",
     "test:backend": "deno check --config supabase/functions/identity/deno.json supabase/functions/identity/index.ts && deno check --config supabase/functions/game/deno.json supabase/functions/game/index.ts && deno check --config supabase/functions/bot-game/deno.json supabase/functions/bot-game/index.ts && vitest run --config supabase/tests/vitest.config.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:live": "playwright test --config playwright.live.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

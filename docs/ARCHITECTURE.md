@@ -112,7 +112,7 @@ Supabase Auth has no username login. Its admin API refuses to create a user with
 
 ### Chosen design: our own identity provider
 
-Supabase Auth supports custom OIDC providers with `email_optional`. This is built and tested on a local Supabase (Phase 4), but not yet on a hosted project. An Edge Function acts as a small OIDC issuer:
+Supabase Auth supports custom OIDC providers with `email_optional`. This is built and tested on a local Supabase, and registered on the hosted project. An Edge Function acts as a small OIDC issuer:
 
 1. The browser creates a random nonce and sends username, password and the nonce's hash to the `identity` function over HTTPS.
 2. The function applies rate limits and checks the Argon2id hash in `private.accounts`.
@@ -225,9 +225,9 @@ A finished game first goes into a waiting list in the browser, so a lost connect
 | `commit_move` | backend | 5, done |
 | `get_game`, `game_heartbeat`, `resign_game`, `offer_draw`, `decline_draw`, `claim_abandoned` | signed-in player | 5, done |
 | `find_match`, `leave_queue`, `get_lobby`, `send_invitation`, `respond_invitation`, `cancel_invitation` | signed-in player | 5, done |
-| `send_friend_request`, `respond_friend_request`, `cancel_friend_request`, `remove_friend`, `get_friends`, `search_users` | signed-in player | 7 |
-| `report_online`, `report_offline` | signed-in player | 7 |
-| `get_profile`, `get_history` | signed-in player | 8 |
+| `send_friend_request`, `respond_friend_request`, `cancel_friend_request`, `remove_friend`, `get_friends`, `search_users` | signed-in player | 7, done |
+| `report_online`, `report_offline` | signed-in player | 7, done |
+| `get_profile`, `get_history` | signed-in player | 8, done |
 
 ## 8. Interface
 

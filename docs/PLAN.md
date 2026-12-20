@@ -40,7 +40,7 @@ Game invitations appear in both Phases 5 and 7 of the spec. Phase 5 builds the m
 | 6 | The server check adds delay, mostly when a function has been idle | Medium | Show the move immediately and measure in Phase 5. |
 | 7 | The bot is slowed by the extra mechanics | Medium | Solved: Expert takes under a second on the development computer. Expert means strong for this variant, not Stockfish level. |
 | 8 | Realtime messages can be lost | Medium | Versioned state and reload on any gap. Built and tested in Phase 5. |
-| 9 | Supabase plan limits or pausing of inactive projects | Low | Check current limits in Phase 11 and document them. |
+| 9 | Supabase plan limits or pausing of inactive projects | Low | Checked in Phase 11, see [Deployment](DEPLOYMENT.md). |
 | 10 | Very new tool versions, such as TypeScript 7, may not work together yet | Low | Choose and lock a tested set at the start of Phase 2. |
 
 ## What I will need from you

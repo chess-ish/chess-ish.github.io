@@ -14,8 +14,8 @@
 | 7. Friends | Approved |
 | 8. Tutorial and statistics | Approved 2026-12-20 |
 | 9. Graphics and visual polish | Approved 2026-12-20 |
-| 10. Testing and quality assurance | **Complete, waiting for approval** |
-| 11. Deployment | Not started |
+| 10. Testing and quality assurance | Approved 2026-12-20 |
+| 11. Deployment | **Published. Waiting for the owner's check with accounts, and for approval** |
 
 ---
 
@@ -601,3 +601,49 @@ The menu runs at 60 frames per second in all three engines. The script stays one
 ### Remaining work
 
 Phase 11 (deployment), which starts only after explicit approval.
+
+---
+
+## Phase 11: Deployment (2026-12-20)
+
+The app is published at **https://chess-ish.github.io**.
+
+### Completed
+
+| Spec item | Result |
+|---|---|
+| GitHub Pages | Publishes the build from GitHub Actions. Before, it showed the README |
+| GitHub Actions | `deploy.yml` tests every push and publishes `main` only if all tests pass |
+| Supabase production settings | Checked, nothing had to be changed. See below |
+| Deployment documentation | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), with the limits of the free plans |
+| Production build | Built by the pipeline. No secret in the published script, source files are not served |
+| Test of the deployed app | Done without an account. **With accounts: prepared, to be run by the owner** |
+
+### Hosted project
+
+Read without changing anything, except for 12 refused login attempts that were counted.
+
+- All six migrations are applied. Access rights were compared in Phase 10 and are the same as in the tests.
+- `identity` and `bot-game` run the code of the repository. `game` runs a slightly older version with the same logic: two helper functions have since moved to a shared file. A new deployment is not needed.
+- Email, phone and anonymous sign-in are off. Registration is open, which our own provider needs.
+- **The login limit per address cannot be avoided by faking the address.** A forged `cf-connecting-ip` was refused with 403. With a different `x-forwarded-for` each time, the eleventh attempt was still blocked. This closes the open question of Phase 10.
+
+### Test results
+
+- **Pipeline:** unit 287 of 287, backend 94 of 94, browsers 27 of 27.
+- **Live site, five browser profiles:** 23 of 23. Local game with promotion and mate, dragging, tutorial, 12 pages for accessibility and size, refusal of foreign scripts.
+- **Live site, by script:** Easy and Expert answer within 0.8 seconds. The page reaches the hosted functions and no other server. A registration with a reserved name is refused with the right message.
+- **Live site, simulated slow phone:** the menu appears after 1.6 seconds.
+- **Check with accounts:** passed against the local stack, including the deletion of its accounts. Not yet run on the live site.
+
+### Known issues and limits
+
+- **Registration, login, friends, online play and statistics are not proven on the live site.** This needs real accounts there, so the owner starts it: `node scripts/setup-hosted.mjs live`.
+- **Supabase pauses free projects after about a week with little activity.** An email warns before. Local games, the bot and the tutorial keep working, the rest does not.
+- In the first pipeline run, one test waited in vain for a live message. Repeating the same job passed, and the cause was not found. The tests now wait for a first message, and the pipeline shows the server logs after a failure. The app itself checks the game every ten seconds, so a lost message delays a move but does not lose it.
+- Database and functions are deployed by hand, so that no secret with full access is stored in GitHub.
+- From earlier phases: no real phone or real Safari was used, the sounds need a person's ear, and other sites can show the app in a frame.
+
+### Remaining work
+
+The check with accounts, then approval.
